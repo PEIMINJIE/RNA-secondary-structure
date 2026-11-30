@@ -1,0 +1,11 @@
+{
+  "patches": [
+    "p11",
+    "p9out"
+  ],
+  "src": "（事后补写，未记录 src）",
+  "files": {
+    "DesiRNA.py": "5481c3358d9393e0"
+  },
+  "detected_by": "verify 串实测"
+}
