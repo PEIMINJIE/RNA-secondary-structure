@@ -1,0 +1,1429 @@
+{
+ "summary": {
+  "model": "runs/sft1_2b_53499637/final",
+  "bench": "data/taneda/taneda27.jsonl",
+  "n": 27,
+  "max_turns": 4,
+  "lenient": false,
+  "solved": 0,
+  "solved_frac": 0.0,
+  "solved_turn0": 0,
+  "solved_turn0_frac": 0.0,
+  "multi_turn_gain": 0,
+  "format_ok_rate": 0.963,
+  "bpd_improved_frac": 0.0,
+  "median_folds": 8,
+  "wall_sec": 791.3,
+  "provenance": {
+   "rna_version": "2.8.0",
+   "energy_params": "Turner2004 (ViennaRNA 2.x default, 显式 params_load_RNA_Turner2004)",
+   "temperature_C": 37.0,
+   "dangles": 2,
+   "noLonelyPairs": 0,
+   "kT_kcal_per_mol": 0.6163207755023825,
+   "pinned": true,
+   "python": "3.11.18",
+   "host": "c1010a-s25.ufhpc",
+   "platform": "Linux-5.14.0-687.36.1.el9_8.x86_64-x86_64-with-glibc2.34",
+   "conda_env": null,
+   "slurm_job": "53499638",
+   "harness_git": null,
+   "compute_bpp": 0,
+   "temperature": 0.0,
+   "prompt_id": 0
+  }
+ },
+ "results": [
+  {
+   "id": 1,
+   "name": "taneda27_1",
+   "length": 117,
+   "n_pairs": 34,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 2.314418305601569e-18,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 2.314418305601569e-18,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 2.314418305601569e-18,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 2.314418305601569e-18,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "(((((((((....((.(((((...((..((((((.......))..))))..))....)))))..))(((.((..(.((....((....)).....)).).)).))).))))))))).",
+   "sequences": [
+    "GCGGGGGCCAAAACCACCCGCAAAGCAAGCCCCCAAAAAAAGGAACCGCAAGCAAAACCCCCAACCGCCAGCAAGAGCAAAAGCAAAACCAAAAACCAGACCACCCACCCCCCCCCA",
+    "GCGGGGGCCAAAACCACCCGCAAAGCAAGCCCCCAAAAAAAGGAACCGCAAGCAAAACCCCCAACCGCCAGCAAGAGCAAAAGCAAAACCAAAAACCAGACCACCCACCCCCCCCCA",
+    "GCGGGGGCCAAAACCACCCGCAAAGCAAGCCCCCAAAAAAAGGAACCGCAAGCAAAACCCCCAACCGCCAGCAAGAGCAAAAGCAAAACCAAAAACCAGACCACCCACCCCCCCCCA",
+    "GCGGGGGCCAAAACCACCCGCAAAGCAAGCCCCCAAAAAAAGGAACCGCAAGCAAAACCCCCAACCGCCAGCAAGAGCAAAAGCAAAACCAAAAACCAGACCACCCACCCCCCCCCA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 2,
+   "name": "taneda27_2",
+   "length": 151,
+   "n_pairs": 24,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 34,
+     "p": 1.0390889163008513e-14,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 34,
+     "p": 1.0390889163008513e-14,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 34,
+     "p": 1.0390889163008513e-14,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 34,
+     "p": 1.0390889163008513e-14,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "........................................(((((((......)))).......(((....((.....))........)))......)))....(((...)))(((((((((.....)))))..)))).............",
+   "sequences": [
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAGGGCAAAAAAAGCCAAAAGCAAAAACCAAAAAAAAGCCAAAAAACCCAAAAGCCAAAGCCGCCCCCCCCAAAAAGCCGCAACCCCAAAAAAAAAAAAA",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAGGGCAAAAAAAGCCAAAAGCAAAAACCAAAAAAAAGCCAAAAAACCCAAAAGCCAAAGCCGCCCCCCCCAAAAAGCCGCAACCCCAAAAAAAAAAAAA",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAGGGCAAAAAAAGCCAAAAGCAAAAACCAAAAAAAAGCCAAAAAACCCAAAAGCCAAAGCCGCCCCCCCCAAAAAGCCGCAACCCCAAAAAAAAAAAAA",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAGGGCAAAAAAAGCCAAAAGCAAAAACCAAAAAAAAGCCAAAAAACCCAAAAGCCAAAGCCGCCCCCCCCAAAAAGCCGCAACCCCAAAAAAAAAAAAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 3,
+   "name": "taneda27_3",
+   "length": 161,
+   "n_pairs": 40,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 2.1312499942523474e-08,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 2.1312499942523474e-08,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 2.1312499942523474e-08,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 2.1312499942523474e-08,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "...........((((((((((.(((((..........)))))))))))(((......(((.((..........))..)).).....))).(((.((.((.....)).))..))).))))...............(((((.(((((....))))).))))).",
+   "sequences": [
+    "UAAAAAAAAAAGCCGGCGGGCAGCGCCAAAAAAAAAACCCCCCCCCGCGCCAAAAAAGCCAGCAAAAAAAAAACCAACCACAAAAACCCAGCCAGCAGCAAAAAGCAGCAAGCCACCGCAAAAAAAAAAAAAAAGCCGCAGCCGCAAAACCGGCAGCGCCA",
+    "UAAAAAAAAAAGCCGGCGGGCAGCGCCAAAAAAAAAACCCCCCCCCGCGCCAAAAAAGCCAGCAAAAAAAAAACCAACCACAAAAACCCAGCCAGCAGCAAAAAGCAGCAAGCCACCGCAAAAAAAAAAAAAAAGCCGCAGCCGCAAAACCGGCAGCGCCA",
+    "UAAAAAAAAAAGCCGGCGGGCAGCGCCAAAAAAAAAACCCCCCCCCGCGCCAAAAAAGCCAGCAAAAAAAAAACCAACCACAAAAACCCAGCCAGCAGCAAAAAGCAGCAAGCCACCGCAAAAAAAAAAAAAAAGCCGCAGCCGCAAAACCGGCAGCGCCA",
+    "UAAAAAAAAAAGCCGGCGGGCAGCGCCAAAAAAAAAACCCCCCCCCGCGCCAAAAAAGCCAGCAAAAAAAAAACCAACCACAAAAACCCAGCCAGCAGCAAAAAGCAGCAAGCCACCGCAAAAAAAAAAAAAAAGCCGCAGCCGCAAAACCGGCAGCGCCA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 4,
+   "name": "taneda27_4",
+   "length": 193,
+   "n_pairs": 44,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 70,
+     "p": 2.4950817450476144e-09,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 70,
+     "p": 2.4950817450476144e-09,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 70,
+     "p": 2.4950817450476144e-09,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 70,
+     "p": 2.4950817450476144e-09,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "......(((.((((....)))).))).....................((((((........)))))).(((((((...)))))))............................((((((((....((((....)))).))))))))..((((((.((((((...........))))))..)))))).......",
+   "sequences": [
+    "UAAAAAGCCAGCGCAAAAGCCCAGCCAAAAAAAAAAAAAAAAAAAAAGCCGCCAAAAAAAAGCCGCCAGCCGGCCAAAGCCGGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCCCCAAAAGCGCAAAAGCCCAGGCGGCCCAAGCCGGCAGCGGCCAAAAAAAAAAAGCCGGCAAGCGGCCAAAAAAA",
+    "UAAAAAGCCAGCGCAAAAGCCCAGCCAAAAAAAAAAAAAAAAAAAAAGCCGCCAAAAAAAAGCCGCCAGCCGGCCAAAGCCGGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCCCCAAAAGCGCAAAAGCCCAGGCGGCCCAAGCCGGCAGCGGCCAAAAAAAAAAAGCCGGCAAGCGGCCAAAAAAA",
+    "UAAAAAGCCAGCGCAAAAGCCCAGCCAAAAAAAAAAAAAAAAAAAAAGCCGCCAAAAAAAAGCCGCCAGCCGGCCAAAGCCGGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCCCCAAAAGCGCAAAAGCCCAGGCGGCCCAAGCCGGCAGCGGCCAAAAAAAAAAAGCCGGCAAGCGGCCAAAAAAA",
+    "UAAAAAGCCAGCGCAAAAGCCCAGCCAAAAAAAAAAAAAAAAAAAAAGCCGCCAAAAAAAAGCCGCCAGCCGGCCAAAGCCGGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCCCCAAAAGCGCAAAAGCCCAGGCGGCCCAAGCCGGCAGCGGCCAAAAAAAAAAAGCCGGCAAGCGGCCAAAAAAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 5,
+   "name": "taneda27_5",
+   "length": 74,
+   "n_pairs": 21,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 32,
+     "p": 4.4494121248189796e-15,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 32,
+     "p": 4.4494121248189796e-15,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 32,
+     "p": 4.4494121248189796e-15,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 32,
+     "p": 4.4494121248189796e-15,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "(((((((..((((.........)))).(((((.......))))).....(((((.......)))))))))))).",
+   "sequences": [
+    "GCCGGGCAAGCCCAAAAAAAAACCCCAGCCCCAAAAAAACCGGCAAAAAGCCCCAAAAAAAGCCCCCCGGGGGA",
+    "GCCGGGCAAGCCCAAAAAAAAACCCCAGCCCCAAAAAAACCGGCAAAAAGCCCCAAAAAAAGCCCCCCGGGGGA",
+    "GCCGGGCAAGCCCAAAAAAAAACCCCAGCCCCAAAAAAACCGGCAAAAAGCCCCAAAAAAAGCCCCCCGGGGGA",
+    "GCCGGGCAAGCCCAAAAAAAAACCCCAGCCCCAAAAAAACCGGCAAAAAGCCCCAAAAAAAGCCCCCCGGGGGA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 6,
+   "name": "taneda27_6",
+   "length": 89,
+   "n_pairs": 20,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 26,
+     "p": 5.18335396294459e-08,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 26,
+     "p": 5.18335396294459e-08,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 26,
+     "p": 5.18335396294459e-08,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 26,
+     "p": 5.18335396294459e-08,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": ".(((((.....((((.((((.......((((.....................(((......)))))))...)))))))).....)))))",
+   "sequences": [
+    "AGCCGCAAAAAGCCCAGCGCAAAAAAAGCCCAAAAAAAAAAAAAAAAAAAAAGCCAAAAAAGCCGGGCAAACCCCCCCCAAAAACCCCC",
+    "AGCCGCAAAAAGCCCAGCGCAAAAAAAGCCCAAAAAAAAAAAAAAAAAAAAAGCCAAAAAAGCCGGGCAAACCCCCCCCAAAAACCCCC",
+    "AGCCGCAAAAAGCCCAGCGCAAAAAAAGCCCAAAAAAAAAAAAAAAAAAAAAGCCAAAAAAGCCGGGCAAACCCCCCCCAAAAACCCCC",
+    "AGCCGCAAAAAGCCCAGCGCAAAAAAAGCCCAAAAAAAAAAAAAAAAAAAAAGCCAAAAAAGCCGGGCAAACCCCCCCCAAAAACCCCC"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 7,
+   "name": "taneda27_7",
+   "length": 154,
+   "n_pairs": 42,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 63,
+     "p": 8.85205254512153e-09,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 63,
+     "p": 8.85205254512153e-09,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 63,
+     "p": 8.85205254512153e-09,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 63,
+     "p": 8.85205254512153e-09,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "...(((((..........)))))........((((((((......))))))))(((((.......))))).............(((((..(((((..((..((.(((((.(((((.......))))).)))))...))....))))))))))))",
+   "sequences": [
+    "AAAGCCGCAAAAAAAAAAGCCCCAAAAAAAAGCCCCCCCAAAAAAGCGGCCCCGCCCCAAAAAAAGCGGCAAAAAAAAAAAAACCCCCAACCGCCAAGCAAGCAGCGGCAGCCCCAAAAAAAGCCCCAGCGGCAAACCAAAAGCGGCCGCCCCG",
+    "AAAGCCGCAAAAAAAAAAGCCCCAAAAAAAAGCCCCCCCAAAAAAGCGGCCCCGCCCCAAAAAAAGCGGCAAAAAAAAAAAAACCCCCAACCGCCAAGCAAGCAGCGGCAGCCCCAAAAAAAGCCCCAGCGGCAAACCAAAAGCGGCCGCCCCG",
+    "AAAGCCGCAAAAAAAAAAGCCCCAAAAAAAAGCCCCCCCAAAAAAGCGGCCCCGCCCCAAAAAAAGCGGCAAAAAAAAAAAAACCCCCAACCGCCAAGCAAGCAGCGGCAGCCCCAAAAAAAGCCCCAGCGGCAAACCAAAAGCGGCCGCCCCG",
+    "AAAGCCGCAAAAAAAAAAGCCCCAAAAAAAAGCCCCCCCAAAAAAGCGGCCCCGCCCCAAAAAAAGCGGCAAAAAAAAAAAAACCCCCAACCGCCAAGCAAGCAGCGGCAGCCCCAAAAAAAGCCCCAGCGGCAAACCAAAAGCGGCCGCCCCG"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 8,
+   "name": "taneda27_8",
+   "length": 54,
+   "n_pairs": 15,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 17,
+     "p": 2.4806746001860986e-05,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 17,
+     "p": 2.4806746001860986e-05,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 17,
+     "p": 2.4806746001860986e-05,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 17,
+     "p": 2.4806746001860986e-05,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": ".((((((.(((((...))))).......((((........))))...)))))).",
+   "sequences": [
+    "AGCGGGCAGCCGCAAAGCCGCAAAAAAAGCCGAAAAAAAAGCCCAAACCGCCCA",
+    "AGCGGGCAGCCGCAAAGCCGCAAAAAAAGCCGAAAAAAAAGCCCAAACCGCCCA",
+    "AGCGGGCAGCCGCAAAGCCGCAAAAAAAGCCGAAAAAAAAGCCCAAACCGCCCA",
+    "AGCGGGCAGCCGCAAAGCCGCAAAAAAAGCCGAAAAAAAAGCCCAAACCGCCCA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 9,
+   "name": "taneda27_9",
+   "length": 348,
+   "n_pairs": 55,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 69,
+     "p": 1.082901970695708e-50,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 69,
+     "p": 1.082901970695708e-50,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 69,
+     "p": 1.082901970695708e-50,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 69,
+     "p": 1.082901970695708e-50,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "(((((((..........(((((.........((((((......).))))).........)))))........(((((.....((((......(((((.....)))))((((((.......))))))(((((((.............(((..........................................................................................)))........)))))))))))........................(((((((..................))))))).......)))))........)))....))))",
+   "sequences": [
+    "GGGGGGCAAAAAAAAAACCCCCAAAAAAAAACCCCCCAAAAAAGAGGGGCAAAAAAAAAGCCGCAAAAAAAAGCCCCAAAAAGCCCAAAAAACCCCCAAAAACCCCCGCCCCCAAAAAAAGCCCCCGCCCCCCAAAAAAAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCAAAAAAAAACCCCCCCCCCCAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAACCGCCAAAAAAAACCCAAAAGCCC",
+    "GGGGGGCAAAAAAAAAACCCCCAAAAAAAAACCCCCCAAAAAAGAGGGGCAAAAAAAAAGCCGCAAAAAAAAGCCCCAAAAAGCCCAAAAAACCCCCAAAAACCCCCGCCCCCAAAAAAAGCCCCCGCCCCCCAAAAAAAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCAAAAAAAAACCCCCCCCCCCAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAACCGCCAAAAAAAACCCAAAAGCCC",
+    "GGGGGGCAAAAAAAAAACCCCCAAAAAAAAACCCCCCAAAAAAGAGGGGCAAAAAAAAAGCCGCAAAAAAAAGCCCCAAAAAGCCCAAAAAACCCCCAAAAACCCCCGCCCCCAAAAAAAGCCCCCGCCCCCCAAAAAAAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCAAAAAAAAACCCCCCCCCCCAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAACCGCCAAAAAAAACCCAAAAGCCC",
+    "GGGGGGCAAAAAAAAAACCCCCAAAAAAAAACCCCCCAAAAAAGAGGGGCAAAAAAAAAGCCGCAAAAAAAAGCCCCAAAAAGCCCAAAAAACCCCCAAAAACCCCCGCCCCCAAAAAAAGCCCCCGCCCCCCAAAAAAAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCAAAAAAAAACCCCCCCCCCCAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAAACCGCCAAAAAAAACCCAAAAGCCC"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 10,
+   "name": "taneda27_10",
+   "length": 357,
+   "n_pairs": 102,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": false,
+     "why": "len_410_vs_357",
+     "raw_head": "<seq> G G G G G G G G G G G G G G G G G C A G C C G G G G G C A A A C C C C C C C C C A A A A A A A A A A A A A C C C G "
+    },
+    {
+     "turn": 1,
+     "format_ok": false,
+     "why": "len_410_vs_357",
+     "raw_head": "<seq> G G G G G G G G G G G G G G G G G C A G C C G G G G G C A A A C C C C C C C C C A A A A A A A A A A A A A C C C G "
+    },
+    {
+     "turn": 2,
+     "format_ok": false,
+     "why": "len_410_vs_357",
+     "raw_head": "<seq> G G G G G G G G G G G G G G G G G C A G C C G G G G G C A A A C C C C C C C C C A A A A A A A A A A A A A C C C G "
+    },
+    {
+     "turn": 3,
+     "format_ok": false,
+     "why": "len_410_vs_357",
+     "raw_head": "<seq> G G G G G G G G G G G G G G G G G C A G C C G G G G G C A A A C C C C C C C C C A A A A A A A A A A A A A C C C G "
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 0,
+   "target": "((((((((((((((((((.(((((((((...))))))))).............((((........((((((((((.....)))))(((((....)))).)((...(((((............(((((....((((((....))))))...)))..)).......((((((.......))))))(((((((((....))).))))).)..)))..)))))))))))))...((((......((((((...(((((.....))))))))))).....))))......((((((((....))))))))..........)))))))...................).))))))))))....",
+   "sequences": [],
+   "folds_total": 0
+  },
+  {
+   "id": 11,
+   "name": "taneda27_11",
+   "length": 382,
+   "n_pairs": 96,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 135,
+     "p": 1.8964432323135196e-42,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 135,
+     "p": 1.8964432323135196e-42,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 135,
+     "p": 1.8964432323135196e-42,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 135,
+     "p": 1.8964432323135196e-42,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "...(((((((((((.((((((........)))))).............(((((((((.((......)))))).....(((((((((((..........))))))(((..((((....))))..)).)((.((((....((((...(((....)))..)))).....)))).....(((((............((((((((....))).))))).........)))..))))))))))))))...(((............)))...(((.(((..................))).)))((((((........))))))........))))))).(((((((((..........)))))))))................).)))",
+   "sequences": [
+    "UAAGCGGGGUCCGCAGGGGGCAAAAAAAAGCCCGCAAAAAAAAAAAAAGCCGGCGGCAGCAAAAAACCGGCCAAAAAGCCGCGGCCGCAAAAAAAAAACCGCCCGCCAAGCGCAAAAGCGCAAGCACGCAGCCCAAAAGCCCAAAGCCAAAAGCCAAGCCCAAAAAGCCCAAAAAGCCGCAAAAAAAAAAAAGCGCGGCAAAAAGCCAGCCCCAAAAAAAAAGCCAAGCCCCGGGCCGCGCAAAGCCAAAAAAAAAAAAGCCAAAGCCAGCCAAAAAAAAAAAAAAAAAAGCCGCCCGCCCGCAAAAAAAAGCCCCCAAAAAAAAGCCGCCCAGCCGCCCGCAAAAAAAAAAGCGCGGGGCAAAAAAAAAAAAAAAAGAGGC",
+    "UAAGCGGGGUCCGCAGGGGGCAAAAAAAAGCCCGCAAAAAAAAAAAAAGCCGGCGGCAGCAAAAAACCGGCCAAAAAGCCGCGGCCGCAAAAAAAAAACCGCCCGCCAAGCGCAAAAGCGCAAGCACGCAGCCCAAAAGCCCAAAGCCAAAAGCCAAGCCCAAAAAGCCCAAAAAGCCGCAAAAAAAAAAAAGCGCGGCAAAAAGCCAGCCCCAAAAAAAAAGCCAAGCCCCGGGCCGCGCAAAGCCAAAAAAAAAAAAGCCAAAGCCAGCCAAAAAAAAAAAAAAAAAAGCCGCCCGCCCGCAAAAAAAAGCCCCCAAAAAAAAGCCGCCCAGCCGCCCGCAAAAAAAAAAGCGCGGGGCAAAAAAAAAAAAAAAAGAGGC",
+    "UAAGCGGGGUCCGCAGGGGGCAAAAAAAAGCCCGCAAAAAAAAAAAAAGCCGGCGGCAGCAAAAAACCGGCCAAAAAGCCGCGGCCGCAAAAAAAAAACCGCCCGCCAAGCGCAAAAGCGCAAGCACGCAGCCCAAAAGCCCAAAGCCAAAAGCCAAGCCCAAAAAGCCCAAAAAGCCGCAAAAAAAAAAAAGCGCGGCAAAAAGCCAGCCCCAAAAAAAAAGCCAAGCCCCGGGCCGCGCAAAGCCAAAAAAAAAAAAGCCAAAGCCAGCCAAAAAAAAAAAAAAAAAAGCCGCCCGCCCGCAAAAAAAAGCCCCCAAAAAAAAGCCGCCCAGCCGCCCGCAAAAAAAAAAGCGCGGGGCAAAAAAAAAAAAAAAAGAGGC",
+    "UAAGCGGGGUCCGCAGGGGGCAAAAAAAAGCCCGCAAAAAAAAAAAAAGCCGGCGGCAGCAAAAAACCGGCCAAAAAGCCGCGGCCGCAAAAAAAAAACCGCCCGCCAAGCGCAAAAGCGCAAGCACGCAGCCCAAAAGCCCAAAGCCAAAAGCCAAGCCCAAAAAGCCCAAAAAGCCGCAAAAAAAAAAAAGCGCGGCAAAAAGCCAGCCCCAAAAAAAAAGCCAAGCCCCGGGCCGCGCAAAGCCAAAAAAAAAAAAGCCAAAGCCAGCCAAAAAAAAAAAAAAAAAAGCCGCCCGCCCGCAAAAAAAAGCCCCCAAAAAAAAGCCGCCCAGCCGCCCGCAAAAAAAAAAGCGCGGGGCAAAAAAAAAAAAAAAAGAGGC"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 12,
+   "name": "taneda27_12",
+   "length": 215,
+   "n_pairs": 39,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 53,
+     "p": 3.640657875276215e-14,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 53,
+     "p": 3.640657875276215e-14,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 53,
+     "p": 3.640657875276215e-14,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 53,
+     "p": 3.640657875276215e-14,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "...........................................................................((((..............((((((((((((............((((..(((((((((......))))).))))..))))............(((((.(((((...))))).))))))))))))))))).......)))).",
+   "sequences": [
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCAAAAAAAAAAAAAAGCCCCCCCCCCCAAAAAAAAAAAAGCCCAAGCCCCCCCCAAAAAACCGGCACCCCAAGGGCAAAAAAAAAAAAGCCCCAGCCCCAAACCGCCACCGCCCCCCGGCCCCGCAAAAAAAGCCCA",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCAAAAAAAAAAAAAAGCCCCCCCCCCCAAAAAAAAAAAAGCCCAAGCCCCCCCCAAAAAACCGGCACCCCAAGGGCAAAAAAAAAAAAGCCCCAGCCCCAAACCGCCACCGCCCCCCGGCCCCGCAAAAAAAGCCCA",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCAAAAAAAAAAAAAAGCCCCCCCCCCCAAAAAAAAAAAAGCCCAAGCCCCCCCCAAAAAACCGGCACCCCAAGGGCAAAAAAAAAAAAGCCCCAGCCCCAAACCGCCACCGCCCCCCGGCCCCGCAAAAAAAGCCCA",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCAAAAAAAAAAAAAAGCCCCCCCCCCCAAAAAAAAAAAAGCCCAAGCCCCCCCCAAAAAACCGGCACCCCAAGGGCAAAAAAAAAAAAGCCCCAGCCCCAAACCGCCACCGCCCCCCGGCCCCGCAAAAAAAGCCCA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 13,
+   "name": "taneda27_13",
+   "length": 185,
+   "n_pairs": 48,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 71,
+     "p": 3.789801493993108e-08,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 71,
+     "p": 3.789801493993108e-08,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 71,
+     "p": 3.789801493993108e-08,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 71,
+     "p": 3.789801493993108e-08,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "..(((((((((((((.(((.............((((.((((((................(((.(((((...(((((((.....((...(((((......)))))..))....)))))))..))))).)))..............)))))).))))...........))))))))))))))))...",
+   "sequences": [
+    "AAGCCGGGGCCCGCCAGCCAAAAAAAAAAAAAGCCCAGCCCCCAAAAAAAAAAAAAAAAGCCAGCCCCAAAGCGGGGCAAAAACCAAAGCCCCAAAAAACCGGCAACCAAAAGCCCCCCAACCCCCACCGAAAAAAAAAAAAAAGCCGGCAGCGCAAAAAAAAAAAGCCCCCCGCCCCCCCCAAA",
+    "AAGCCGGGGCCCGCCAGCCAAAAAAAAAAAAAGCCCAGCCCCCAAAAAAAAAAAAAAAAGCCAGCCCCAAAGCGGGGCAAAAACCAAAGCCCCAAAAAACCGGCAACCAAAAGCCCCCCAACCCCCACCGAAAAAAAAAAAAAAGCCGGCAGCGCAAAAAAAAAAAGCCCCCCGCCCCCCCCAAA",
+    "AAGCCGGGGCCCGCCAGCCAAAAAAAAAAAAAGCCCAGCCCCCAAAAAAAAAAAAAAAAGCCAGCCCCAAAGCGGGGCAAAAACCAAAGCCCCAAAAAACCGGCAACCAAAAGCCCCCCAACCCCCACCGAAAAAAAAAAAAAAGCCGGCAGCGCAAAAAAAAAAAGCCCCCCGCCCCCCCCAAA",
+    "AAGCCGGGGCCCGCCAGCCAAAAAAAAAAAAAGCCCAGCCCCCAAAAAAAAAAAAAAAAGCCAGCCCCAAAGCGGGGCAAAAACCAAAGCCCCAAAAAACCGGCAACCAAAAGCCCCCCAACCCCCACCGAAAAAAAAAAAAAAGCCGGCAGCGCAAAAAAAAAAAGCCCCCCGCCCCCCCCAAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 14,
+   "name": "taneda27_14",
+   "length": 87,
+   "n_pairs": 29,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 36,
+     "p": 9.419222251103272e-10,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 36,
+     "p": 9.419222251103272e-10,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 36,
+     "p": 9.419222251103272e-10,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 36,
+     "p": 9.419222251103272e-10,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "...(((((((.....)))))))...(((((.((((((((.....)))))))).)).))).(((((((.((.....)).)))))))..",
+   "sequences": [
+    "AAAGCCGGGCAAAAAGCCGCCCAAAGCCCCAGCCCCCGCAAAAAGCGGGCGCACCAGGCAGCGGGGCAGCAAAAAGCAGGGGGGCAA",
+    "AAAGCCGGGCAAAAAGCCGCCCAAAGCCCCAGCCCCCGCAAAAAGCGGGCGCACCAGGCAGCGGGGCAGCAAAAAGCAGGGGGGCAA",
+    "AAAGCCGGGCAAAAAGCCGCCCAAAGCCCCAGCCCCCGCAAAAAGCGGGCGCACCAGGCAGCGGGGCAGCAAAAAGCAGGGGGGCAA",
+    "AAAGCCGGGCAAAAAGCCGCCCAAAGCCCCAGCCCCCGCAAAAAGCGGGCGCACCAGGCAGCGGGGCAGCAAAAAGCAGGGGGGCAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 15,
+   "name": "taneda27_15",
+   "length": 140,
+   "n_pairs": 31,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 43,
+     "p": 1.755968192697684e-15,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 43,
+     "p": 1.755968192697684e-15,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 43,
+     "p": 1.755968192697684e-15,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 43,
+     "p": 1.755968192697684e-15,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "................((.(((((.(((................))))))))..))....((((...........)))).....(((.((((((((((...)).))))).))).)))...........((((....))))",
+   "sequences": [
+    "CAAAAAAAAAAAAAAAGCAGCGCCACCCAAAAAAAAAAAAAAAAGCCGGGCCAAGCAAAAGCCCAAAAAAAAAAACCGCAAAAAGCCAGCCCCCCCCCAAACCAGCCCCAGCCAGCCAAAAAAAAAAAGCCCAAAAGCGG",
+    "CAAAAAAAAAAAAAAAGCAGCGCCACCCAAAAAAAAAAAAAAAAGCCGGGCCAAGCAAAAGCCCAAAAAAAAAAACCGCAAAAAGCCAGCCCCCCCCCAAACCAGCCCCAGCCAGCCAAAAAAAAAAAGCCCAAAAGCGG",
+    "CAAAAAAAAAAAAAAAGCAGCGCCACCCAAAAAAAAAAAAAAAAGCCGGGCCAAGCAAAAGCCCAAAAAAAAAAACCGCAAAAAGCCAGCCCCCCCCCAAACCAGCCCCAGCCAGCCAAAAAAAAAAAGCCCAAAAGCGG",
+    "CAAAAAAAAAAAAAAAGCAGCGCCACCCAAAAAAAAAAAAAAAAGCCGGGCCAAGCAAAAGCCCAAAAAAAAAAACCGCAAAAAGCCAGCCCCCCCCCAAACCAGCCCCAGCCAGCCAAAAAAAAAAAGCCCAAAAGCGG"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 16,
+   "name": "taneda27_16",
+   "length": 301,
+   "n_pairs": 101,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 159,
+     "p": 1.3113334296701774e-69,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 159,
+     "p": 1.3113334296701774e-69,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 159,
+     "p": 1.3113334296701774e-69,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 159,
+     "p": 1.3113334296701774e-69,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "((((((((((......)))))))....(((....)))))).....((((((((..(((((.((.((..(((((((((((((((((((..(((......(((((((.((.(((((.((((.((((.((((((.((((((((.((....)).)))))))).)))))).......(((((......(((....(((......)))....)))....))))).)))).))))..)))))))....))))))).)))..))))))))).....)))))))))).)).)).))).))..))))))))",
+   "sequences": [
+    "GGGGGGGGCCAAAAAACCCCCCCAAAACCCAAAAGCCCCCAAAAAGCCCGGCCAACCCCCAGCAGCAAGCGGGGGGGGGGGGGGGGCAACCCAAAAAAGCCCGCCACCAGCCCCAGCCCAGCCCAGCGGGCAGCGGGGGCAGCAAAACCACCCCGCCCACCGCCCAAAAAAAGCCCCAAAAAAGCCAAAAGCCAAAAAAGCCAAAAGCCAAAACCCCCACCCCAGCCCAACCCCGCCAAAACCCCCCCACCCAAGCCCCCCCCAAAAAGCGGGGGGCCAGCAGCAGCCAGCAAGCCCCGGC",
+    "GGGGGGGGCCAAAAAACCCCCCCAAAACCCAAAAGCCCCCAAAAAGCCCGGCCAACCCCCAGCAGCAAGCGGGGGGGGGGGGGGGGCAACCCAAAAAAGCCCGCCACCAGCCCCAGCCCAGCCCAGCGGGCAGCGGGGGCAGCAAAACCACCCCGCCCACCGCCCAAAAAAAGCCCCAAAAAAGCCAAAAGCCAAAAAAGCCAAAAGCCAAAACCCCCACCCCAGCCCAACCCCGCCAAAACCCCCCCACCCAAGCCCCCCCCAAAAAGCGGGGGGCCAGCAGCAGCCAGCAAGCCCCGGC",
+    "GGGGGGGGCCAAAAAACCCCCCCAAAACCCAAAAGCCCCCAAAAAGCCCGGCCAACCCCCAGCAGCAAGCGGGGGGGGGGGGGGGGCAACCCAAAAAAGCCCGCCACCAGCCCCAGCCCAGCCCAGCGGGCAGCGGGGGCAGCAAAACCACCCCGCCCACCGCCCAAAAAAAGCCCCAAAAAAGCCAAAAGCCAAAAAAGCCAAAAGCCAAAACCCCCACCCCAGCCCAACCCCGCCAAAACCCCCCCACCCAAGCCCCCCCCAAAAAGCGGGGGGCCAGCAGCAGCCAGCAAGCCCCGGC",
+    "GGGGGGGGCCAAAAAACCCCCCCAAAACCCAAAAGCCCCCAAAAAGCCCGGCCAACCCCCAGCAGCAAGCGGGGGGGGGGGGGGGGCAACCCAAAAAAGCCCGCCACCAGCCCCAGCCCAGCCCAGCGGGCAGCGGGGGCAGCAAAACCACCCCGCCCACCGCCCAAAAAAAGCCCCAAAAAAGCCAAAAGCCAAAAAAGCCAAAAGCCAAAACCCCCACCCCAGCCCAACCCCGCCAAAACCCCCCCACCCAAGCCCCCCCCAAAAAGCGGGGGGCCAGCAGCAGCCAGCAAGCCCCGGC"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 17,
+   "name": "taneda27_17",
+   "length": 360,
+   "n_pairs": 49,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 59,
+     "p": 9.688383086241412e-22,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 59,
+     "p": 9.688383086241412e-22,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 59,
+     "p": 9.688383086241412e-22,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 59,
+     "p": 9.688383086241412e-22,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "....................(((.......)))...............(((((.....)))))...........(((((.....))))).........(((((.....))))).........((((.....)))).......(((((..........))))).(((.......))).........................................((.....))..............................................((......))................(((((......)))))..........((((((((((......))))))))))..........",
+   "sequences": [
+    "UAAAAAAAAAAAAAAAAAAAGCCAAAAAAAGCCAAAAAAAAAAAAAAAGCCCCAAAAAGCCGCAAAAAAAAAAAGCCCCAAAAACCCCCAAAAAAAAAGCCCCAAAAAGCCCCAAAAAAAAAGCCCAAAAAGCCCAAAAAAAGCCCCAAAAAAAAAAGCCCCAGCCAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCAAAAAGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCAAAAAACCAAAAAAAAAAAAAAAAGCCCCAAAAAAGCCCCAAAAAAAAAAGCCCCCCCCCAAAAAAGCCCCCCCCCAAAAAAAAAA",
+    "UAAAAAAAAAAAAAAAAAAAGCCAAAAAAAGCCAAAAAAAAAAAAAAAGCCCCAAAAAGCCGCAAAAAAAAAAAGCCCCAAAAACCCCCAAAAAAAAAGCCCCAAAAAGCCCCAAAAAAAAAGCCCAAAAAGCCCAAAAAAAGCCCCAAAAAAAAAAGCCCCAGCCAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCAAAAAGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCAAAAAACCAAAAAAAAAAAAAAAAGCCCCAAAAAAGCCCCAAAAAAAAAAGCCCCCCCCCAAAAAAGCCCCCCCCCAAAAAAAAAA",
+    "UAAAAAAAAAAAAAAAAAAAGCCAAAAAAAGCCAAAAAAAAAAAAAAAGCCCCAAAAAGCCGCAAAAAAAAAAAGCCCCAAAAACCCCCAAAAAAAAAGCCCCAAAAAGCCCCAAAAAAAAAGCCCAAAAAGCCCAAAAAAAGCCCCAAAAAAAAAAGCCCCAGCCAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCAAAAAGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCAAAAAACCAAAAAAAAAAAAAAAAGCCCCAAAAAAGCCCCAAAAAAAAAAGCCCCCCCCCAAAAAAGCCCCCCCCCAAAAAAAAAA",
+    "UAAAAAAAAAAAAAAAAAAAGCCAAAAAAAGCCAAAAAAAAAAAAAAAGCCCCAAAAAGCCGCAAAAAAAAAAAGCCCCAAAAACCCCCAAAAAAAAAGCCCCAAAAAGCCCCAAAAAAAAAGCCCAAAAAGCCCAAAAAAAGCCCCAAAAAAAAAAGCCCCAGCCAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCAAAAAGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCAAAAAACCAAAAAAAAAAAAAAAAGCCCCAAAAAAGCCCCAAAAAAAAAAGCCCCCCCCCAAAAAAGCCCCCCCCCAAAAAAAAAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 18,
+   "name": "taneda27_18",
+   "length": 83,
+   "n_pairs": 23,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 35,
+     "p": 1.0304298303461367e-20,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 35,
+     "p": 1.0304298303461367e-20,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 35,
+     "p": 1.0304298303461367e-20,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 35,
+     "p": 1.0304298303461367e-20,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "((((((((.((..((((((((....(((.((.....)).))).........))))))...))..)))))))))).........",
+   "sequences": [
+    "GCCGGGGCACCAAGCGCCGCCAAAAGCCACCAAAAACCAGCCAAAAAAAAAGCCCCCAAAGCAACCCCGGGGGCAAAAAAAAA",
+    "GCCGGGGCACCAAGCGCCGCCAAAAGCCACCAAAAACCAGCCAAAAAAAAAGCCCCCAAAGCAACCCCGGGGGCAAAAAAAAA",
+    "GCCGGGGCACCAAGCGCCGCCAAAAGCCACCAAAAACCAGCCAAAAAAAAAGCCCCCAAAGCAACCCCGGGGGCAAAAAAAAA",
+    "GCCGGGGCACCAAGCGCCGCCAAAAGCCACCAAAAACCAGCCAAAAAAAAAGCCCCCAAAGCAACCCCGGGGGCAAAAAAAAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 19,
+   "name": "taneda27_19",
+   "length": 119,
+   "n_pairs": 30,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 48,
+     "p": 9.173399354740285e-16,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 48,
+     "p": 9.173399354740285e-16,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 48,
+     "p": 9.173399354740285e-16,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 48,
+     "p": 9.173399354740285e-16,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "..((((..(((((((((((..........((((((((...........))))))))...))))))))))).......)))).................(.((((((......)))))))",
+   "sequences": [
+    "AAGCCCAAGCGGGCGGCCCAAAAAAAAAAGCCCCCCCAAAAAAAAAAACCCGGGGCAAACCCCCGCCGGCAAAAAAACCCCAAAAAAAAAAAAAAAAAGAGCCCGGAAAAAAGCCCCCG",
+    "AAGCCCAAGCGGGCGGCCCAAAAAAAAAAGCCCCCCCAAAAAAAAAAACCCGGGGCAAACCCCCGCCGGCAAAAAAACCCCAAAAAAAAAAAAAAAAAGAGCCCGGAAAAAAGCCCCCG",
+    "AAGCCCAAGCGGGCGGCCCAAAAAAAAAAGCCCCCCCAAAAAAAAAAACCCGGGGCAAACCCCCGCCGGCAAAAAAACCCCAAAAAAAAAAAAAAAAAGAGCCCGGAAAAAAGCCCCCG",
+    "AAGCCCAAGCGGGCGGCCCAAAAAAAAAAGCCCCCCCAAAAAAAAAAACCCGGGGCAAACCCCCGCCGGCAAAAAAACCCCAAAAAAAAAAAAAAAAAGAGCCCGGAAAAAAGCCCCCG"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 20,
+   "name": "taneda27_20",
+   "length": 118,
+   "n_pairs": 37,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 64,
+     "p": 2.2250732581299822e-21,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 64,
+     "p": 2.2250732581299822e-21,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 64,
+     "p": 2.2250732581299822e-21,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 64,
+     "p": 2.2250732581299822e-21,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "........((((.(((((.((((((((((((...))))))....))))))))))).))))..........((((((....))))))((((((((((....))))))))))........",
+   "sequences": [
+    "UAAAAAAAGCCGAGCGCCAGCGGGGGGGGCCAAAGCCGGCAAAAGCGGGCCGGCCAGCCCAAAAAAAAAAGCCGCCAAAACGGGCCGCCCGCGGGCAAAAGCGCCCCGGCAAAAAAAA",
+    "UAAAAAAAGCCGAGCGCCAGCGGGGGGGGCCAAAGCCGGCAAAAGCGGGCCGGCCAGCCCAAAAAAAAAAGCCGCCAAAACGGGCCGCCCGCGGGCAAAAGCGCCCCGGCAAAAAAAA",
+    "UAAAAAAAGCCGAGCGCCAGCGGGGGGGGCCAAAGCCGGCAAAAGCGGGCCGGCCAGCCCAAAAAAAAAAGCCGCCAAAACGGGCCGCCCGCGGGCAAAAGCGCCCCGGCAAAAAAAA",
+    "UAAAAAAAGCCGAGCGCCAGCGGGGGGGGCCAAAGCCGGCAAAAGCGGGCCGGCCAGCCCAAAAAAAAAAGCCGCCAAAACGGGCCGCCCGCGGGCAAAAGCGCCCCGGCAAAAAAAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 21,
+   "name": "taneda27_21",
+   "length": 148,
+   "n_pairs": 33,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 59,
+     "p": 3.3832676508588877e-16,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 59,
+     "p": 3.3832676508588877e-16,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 59,
+     "p": 3.3832676508588877e-16,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 59,
+     "p": 3.3832676508588877e-16,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "........((((..((....((((((..((((((((....))))))))))))))))))))..................................(((((((.....))))))).((((((...))))))...................",
+   "sequences": [
+    "UAAAAAAAGGCCAAGCAAAAGCCCCCAAGCGGGCGCAAAAGCCGGGGGGGCCGCGGGGGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAGGGGGCCAGCCCCCAAAGCCGGCAAAAAAAAAAAAAAAAAAA",
+    "UAAAAAAAGGCCAAGCAAAAGCCCCCAAGCGGGCGCAAAAGCCGGGGGGGCCGCGGGGGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAGGGGGCCAGCCCCCAAAGCCGGCAAAAAAAAAAAAAAAAAAA",
+    "UAAAAAAAGGCCAAGCAAAAGCCCCCAAGCGGGCGCAAAAGCCGGGGGGGCCGCGGGGGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAGGGGGCCAGCCCCCAAAGCCGGCAAAAAAAAAAAAAAAAAAA",
+    "UAAAAAAAGGCCAAGCAAAAGCCCCCAAGCGGGCGCAAAAGCCGGGGGGGCCGCGGGGGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCCAAAAAGGGGGCCAGCCCCCAAAGCCGGCAAAAAAAAAAAAAAAAAAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 22,
+   "name": "taneda27_22",
+   "length": 210,
+   "n_pairs": 37,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 57,
+     "p": 2.8081608131667005e-16,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 57,
+     "p": 2.8081608131667005e-16,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 57,
+     "p": 2.8081608131667005e-16,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 57,
+     "p": 2.8081608131667005e-16,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": ".....((.((..........(((...(((.....)))....)))...................................((((((((......)))))))).......)).))......(((((((....(((.(((((.........((((................))))............))))).))))))))))..........",
+   "sequences": [
+    "UAAAAGCAGCAAAAAAAAAAGCCAAAGCCAAAAAGCCAAAACCGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCGCCCCAAAAAAGCGCCGGCAAAAAAACCAGCAAAAAACCCCGGCAAAAGCCAGCGGCAAAAAAAAAGCCGAAAAAAAAAAAAAAAAGCCCAAAAAAAAAAAAGCCCCAGCGGCCGCCCAAAAAAAAAA",
+    "UAAAAGCAGCAAAAAAAAAAGCCAAAGCCAAAAAGCCAAAACCGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCGCCCCAAAAAAGCGCCGGCAAAAAAACCAGCAAAAAACCCCGGCAAAAGCCAGCGGCAAAAAAAAAGCCGAAAAAAAAAAAAAAAAGCCCAAAAAAAAAAAAGCCCCAGCGGCCGCCCAAAAAAAAAA",
+    "UAAAAGCAGCAAAAAAAAAAGCCAAAGCCAAAAAGCCAAAACCGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCGCCCCAAAAAAGCGCCGGCAAAAAAACCAGCAAAAAACCCCGGCAAAAGCCAGCGGCAAAAAAAAAGCCGAAAAAAAAAAAAAAAAGCCCAAAAAAAAAAAAGCCCCAGCGGCCGCCCAAAAAAAAAA",
+    "UAAAAGCAGCAAAAAAAAAAGCCAAAGCCAAAAAGCCAAAACCGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCGCCCCAAAAAAGCGCCGGCAAAAAAACCAGCAAAAAACCCCGGCAAAAGCCAGCGGCAAAAAAAAAGCCGAAAAAAAAAAAAAAAAGCCCAAAAAAAAAAAAGCCCCAGCGGCCGCCCAAAAAAAAAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 23,
+   "name": "taneda27_23",
+   "length": 102,
+   "n_pairs": 5,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 5,
+     "p": 8.975772503525329,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 5,
+     "p": 8.975772503525329,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 5,
+     "p": 8.975772503525329,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 5,
+     "p": 8.975772503525329,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "(((((......))).)).....................................................................................",
+   "sequences": [
+    "GCGCCAAAAAAGCCAGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "GCGCCAAAAAAGCCAGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "GCGCCAAAAAAGCCAGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "GCGCCAAAAAAGCCAGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 24,
+   "name": "taneda27_24",
+   "length": 79,
+   "n_pairs": 31,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 51,
+     "p": 4.934285938418129e-19,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 51,
+     "p": 4.934285938418129e-19,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 51,
+     "p": 4.934285938418129e-19,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 51,
+     "p": 4.934285938418129e-19,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "((((((.(((((((((((((((((((((..((((...))))...........)))))))))))))))))))))))))))",
+   "sequences": [
+    "GCCGGCAGCCCCGGGGCCGCCGGGCCCGAAGCCCAAAGCCCAAAAAAAAAAACCCCCGGCCCCCCCGGGGGGGGGGGGC",
+    "GCCGGCAGCCCCGGGGCCGCCGGGCCCGAAGCCCAAAGCCCAAAAAAAAAAACCCCCGGCCCCCCCGGGGGGGGGGGGC",
+    "GCCGGCAGCCCCGGGGCCGCCGGGCCCGAAGCCCAAAGCCCAAAAAAAAAAACCCCCGGCCCCCCCGGGGGGGGGGGGC",
+    "GCCGGCAGCCCCGGGGCCGCCGGGCCCGAAGCCCAAAGCCCAAAAAAAAAAACCCCCGGCCCCCCCGGGGGGGGGGGGC"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 25,
+   "name": "taneda27_25",
+   "length": 344,
+   "n_pairs": 53,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 58,
+     "p": 1.4223171245620529e-31,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 58,
+     "p": 1.4223171245620529e-31,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 58,
+     "p": 1.4223171245620529e-31,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 58,
+     "p": 1.4223171245620529e-31,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "....(((((((((..............)))))))))...(((....................))).......................................(((((.((...((((((...((((((..............................................................................))))))..)).))))((...((((....(.(...........).)....))))...))............)).))))).(((((((((....)))))))))...................(((((....)))))..",
+   "sequences": [
+    "UAAAGCGGGUCGCAAAAAAAAAAAAAAGCCCCCCCCAAAGCCAAAAAAAAAAAAAAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCAGCAAAGCCCCCAAAGCCCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCGCCAACCAGCCCGCAAAGCCCAAAAGAGAAAAAAAAAAAGAGAAAACCCCAAAGCAAAAAAAAAAAACCACCCCCAGCCCGCCGCAAAAGCGCGCCCCAAAAAAAAAAAAAAAAAAAGCCCAAAAAGCCCCAA",
+    "UAAAGCGGGUCGCAAAAAAAAAAAAAAGCCCCCCCCAAAGCCAAAAAAAAAAAAAAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCAGCAAAGCCCCCAAAGCCCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCGCCAACCAGCCCGCAAAGCCCAAAAGAGAAAAAAAAAAAGAGAAAACCCCAAAGCAAAAAAAAAAAACCACCCCCAGCCCGCCGCAAAAGCGCGCCCCAAAAAAAAAAAAAAAAAAAGCCCAAAAAGCCCCAA",
+    "UAAAGCGGGUCGCAAAAAAAAAAAAAAGCCCCCCCCAAAGCCAAAAAAAAAAAAAAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCAGCAAAGCCCCCAAAGCCCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCGCCAACCAGCCCGCAAAGCCCAAAAGAGAAAAAAAAAAAGAGAAAACCCCAAAGCAAAAAAAAAAAACCACCCCCAGCCCGCCGCAAAAGCGCGCCCCAAAAAAAAAAAAAAAAAAAGCCCAAAAAGCCCCAA",
+    "UAAAGCGGGUCGCAAAAAAAAAAAAAAGCCCCCCCCAAAGCCAAAAAAAAAAAAAAAAAAAAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCAGCAAAGCCCCCAAAGCCCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCGCCAACCAGCCCGCAAAGCCCAAAAGAGAAAAAAAAAAAGAGAAAACCCCAAAGCAAAAAAAAAAAACCACCCCCAGCCCGCCGCAAAAGCGCGCCCCAAAAAAAAAAAAAAAAAAAGCCCAAAAAGCCCCAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 26,
+   "name": "taneda27_26",
+   "length": 73,
+   "n_pairs": 19,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 26,
+     "p": 3.1125122146493503e-07,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 26,
+     "p": 3.1125122146493503e-07,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 26,
+     "p": 3.1125122146493503e-07,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 26,
+     "p": 3.1125122146493503e-07,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "..((((((((.(((((....)))))...))))))))..((((.((.................))..)).))..",
+   "sequences": [
+    "AAGCGGGGCCAGCGGCAAAAGCCCCAAAGCCCGGGCAAGCCCAGCAAAAAAAAAAAAAAAAAGCAACCACCAA",
+    "AAGCGGGGCCAGCGGCAAAAGCCCCAAAGCCCGGGCAAGCCCAGCAAAAAAAAAAAAAAAAAGCAACCACCAA",
+    "AAGCGGGGCCAGCGGCAAAAGCCCCAAAGCCCGGGCAAGCCCAGCAAAAAAAAAAAAAAAAAGCAACCACCAA",
+    "AAGCGGGGCCAGCGGCAAAAGCCCCAAAGCCCGGGCAAGCCCAGCAAAAAAAAAAAAAAAAAGCAACCACCAA"
+   ],
+   "folds_total": 8
+  },
+  {
+   "id": 27,
+   "name": "taneda27_27",
+   "length": 340,
+   "n_pairs": 64,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 93,
+     "p": 3.6819156811547e-32,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 93,
+     "p": 3.6819156811547e-32,
+     "ned": -1.0,
+     "folds_so_far": 4
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 93,
+     "p": 3.6819156811547e-32,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 93,
+     "p": 3.6819156811547e-32,
+     "ned": -1.0,
+     "folds_so_far": 8
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": ".((((((((..((((((((.....(((((((.........((((((......................))))))......))))))).........................((((.....))))...........................((((((......)))))).(((.....(((((.....(((........((((((((...))))))))....)))...))))).)))...................................)))))).((((((.................))))))...................)).)))))).))",
+   "sequences": [
+    "AGGCCGGGCAAGCGGCCGCAAAAAGCCCCCCAAAAAAAAAGCCCCCAAAAAAAAAAAAAAAAAAAAAACCGGCCAAAAAACCCCCCCAAAAAAAAAAAAAAAAAAAAAAAAACCCCAAAAAGCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCGCCAAAAAAGCCCCCAGCCAAAAAGCCCCAAAAAGCCAAAAAAAACCGCCGCCAAAGCGGGGCCAAAACCCAAAGCGCCAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCAGCCCCCAAAAAAAAAAAAAAAAAGCCCGCAAAAAAAAAAAAAAAAAAAGCAGCCCCCAGC",
+    "AGGCCGGGCAAGCGGCCGCAAAAAGCCCCCCAAAAAAAAAGCCCCCAAAAAAAAAAAAAAAAAAAAAACCGGCCAAAAAACCCCCCCAAAAAAAAAAAAAAAAAAAAAAAAACCCCAAAAAGCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCGCCAAAAAAGCCCCCAGCCAAAAAGCCCCAAAAAGCCAAAAAAAACCGCCGCCAAAGCGGGGCCAAAACCCAAAGCGCCAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCAGCCCCCAAAAAAAAAAAAAAAAAGCCCGCAAAAAAAAAAAAAAAAAAAGCAGCCCCCAGC",
+    "AGGCCGGGCAAGCGGCCGCAAAAAGCCCCCCAAAAAAAAAGCCCCCAAAAAAAAAAAAAAAAAAAAAACCGGCCAAAAAACCCCCCCAAAAAAAAAAAAAAAAAAAAAAAAACCCCAAAAAGCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCGCCAAAAAAGCCCCCAGCCAAAAAGCCCCAAAAAGCCAAAAAAAACCGCCGCCAAAGCGGGGCCAAAACCCAAAGCGCCAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCAGCCCCCAAAAAAAAAAAAAAAAAGCCCGCAAAAAAAAAAAAAAAAAAAGCAGCCCCCAGC",
+    "AGGCCGGGCAAGCGGCCGCAAAAAGCCCCCCAAAAAAAAAGCCCCCAAAAAAAAAAAAAAAAAAAAAACCGGCCAAAAAACCCCCCCAAAAAAAAAAAAAAAAAAAAAAAAACCCCAAAAAGCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCGCCAAAAAAGCCCCCAGCCAAAAAGCCCCAAAAAGCCAAAAAAAACCGCCGCCAAAGCGGGGCCAAAACCCAAAGCGCCAGCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCCCCCAGCCCCCAAAAAAAAAAAAAAAAAGCCCGCAAAAAAAAAAAAAAAAAAAGCAGCCCCCAGC"
+   ],
+   "folds_total": 8
+  }
+ ]
+}

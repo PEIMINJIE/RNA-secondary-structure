@@ -1,0 +1,1080 @@
+{
+ "summary": {
+  "model": "runs/sft1_2b_53499637/final",
+  "bench": "data/eterna100/eterna100_v1.jsonl",
+  "n": 20,
+  "max_turns": 4,
+  "lenient": false,
+  "feedback": "shuffled",
+  "solved": 0,
+  "solved_frac": 0.0,
+  "solved_turn0": 0,
+  "solved_turn0_frac": 0.0,
+  "multi_turn_gain": 0,
+  "format_ok_rate": 1.0,
+  "bpd_improved_frac": 0.3,
+  "median_folds": 16,
+  "wall_sec": 386.6,
+  "provenance": {
+   "rna_version": "2.8.0",
+   "energy_params": "Turner2004 (ViennaRNA 2.x default, 显式 params_load_RNA_Turner2004)",
+   "temperature_C": 37.0,
+   "dangles": 2,
+   "noLonelyPairs": 0,
+   "kT_kcal_per_mol": 0.6163207755023825,
+   "pinned": true,
+   "python": "3.11.18",
+   "host": "c1010a-s25.ufhpc",
+   "platform": "Linux-5.14.0-687.36.1.el9_8.x86_64-x86_64-with-glibc2.34",
+   "conda_env": null,
+   "slurm_job": "53507870",
+   "harness_git": null,
+   "compute_bpp": 0,
+   "temperature": 0.8,
+   "prompt_id": 0,
+   "feedback": "shuffled"
+  }
+ },
+ "results": [
+  {
+   "id": 1,
+   "name": "Simple Hairpin",
+   "length": 16,
+   "n_pairs": 5,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 8,
+     "p": 0.033231180673486495,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 9,
+     "p": 1.70667034922744e-08,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 9,
+     "p": 8.906222785271428e-10,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 9,
+     "p": 1.70667034922744e-08,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "(((((......)))))",
+   "sequences": [
+    "CUUGGACAUUCCUGAU",
+    "CGGGGACAUUCGUGAC",
+    "CGGCGACAUUCGUGAC",
+    "CGGGGACAUUCGUGAC"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 2,
+   "name": "Arabidopsis Thaliana 6 RNA - Difficulty Level 0",
+   "length": 116,
+   "n_pairs": 42,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 65,
+     "p": 2.7498254440523577e-37,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 72,
+     "p": 1.0872466543608222e-36,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 68,
+     "p": 1.02144232770301e-39,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 69,
+     "p": 3.93699556050937e-34,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "(((((((....(((...........)))((((((((..(((((((((((((((((((...(((((......))))).)))))).)))))))))))))..))))))))..)))))))",
+   "sequences": [
+    "UAGCACUAAAAGCCAAAAAAAAAAACAUGAAGGACUAAGGCCAAGGUGUGGUCGCCCAAAUUUUUAAAAAACGAGGAAAGGUGACAGAUGUAGACUGAAACUAUGGGAAAUCGCCG",
+    "CGGCCCGAAAAGCUAAAAAAAAAAACGUCCAUGUGUAAGUUCGCGGUGGGGUGUACCAAACUUUCAAAAAAGGGGAAAACGUUAGGGCCGUUGGCUGAAGCUGCGUGAAUCCGCUG",
+    "GGACACAAAAAACCAAAAAAAAAAACGGCGCCGUCUAAAGUCGCGGUUACCUGAUCCAAACCCGCAAAAAAGAUAUAAAGGUAAGUGCCUUAGGCGGAAGCGCUGUGAAUCCGGGG",
+    "CGGCCGAAAAAGCAAAAAAAAAAAACGUCCAUGUCUAAAGUCGCGGUGAGGUGGUCCAAACUUUCAAAAAAGGGGUAAAGGUGAGGGCCGUAGGCUGAAGCUGUGUGAAUCCGCUG"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 3,
+   "name": "Prion Pseudoknot - Difficulty Level 0",
+   "length": 36,
+   "n_pairs": 10,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 17,
+     "p": 7.362538126977336e-12,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 15,
+     "p": 2.0818405052910213e-17,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 17,
+     "p": 6.040136094676344e-09,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 17,
+     "p": 4.4692586864111184e-06,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "((((((.((((....))))))).)))..........",
+   "sequences": [
+    "AUGUAGAGUAUGCUAGCCCAUGAGCUGAAGAAGAUC",
+    "GUGCAGAAUGCGCUAGAGGACCAAUUGAAGAAGAUC",
+    "AGUGCUAGUGAGCUAGCCUAUGAACUGAAGAAGAUC",
+    "GGGGUUAGUGCGCUAGCCUACCAACUGAAGAAGAUC"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 4,
+   "name": "Human Integrated Adenovirus - Difficulty Level 0",
+   "length": 192,
+   "n_pairs": 59,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 102,
+     "p": 3.7968982104095714e-50,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 83,
+     "p": 1.703758973244179e-66,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 96,
+     "p": 1.5870363368577667e-55,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 91,
+     "p": 7.98641140488263e-67,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "((((((((((((((.((((((...........((((((((((((.....((((((((....(((((((((((((........))))))))))....))))))))....))))))....)))))...((((((.......))))))))))............)))))).))))....))))))...))))...",
+   "sequences": [
+    "AAUGUGGGCGGCUCAGGUGACAAAAAAAAAAAGAUUUCGUGUCUAAAAAUGCCACUCAAAAUAGUGAGCGCCCUAAAAAAAAGAGCCUCUCCAAAAUGGACCAGAAAAGUCGCCAAAAUCUGGAAACUCCGUAAAAAAAGGGGGGGGUUAAAAAAAAAAAACUCUAGAGGACAAAAUAGGCUAAAACUUAAA",
+    "AGUAGAAAAAUUUAAACAUACAAAAAAAAAAAGACUCCGCGUGUAAAAAAACACACAAAAACAUUUCGCCGGAAAAAAAAAACGACCCCUACAAAAGGGCCGCCAAAACUCGAGAAAACAGCCAAAGGCGAUAAAAAAAGGGUAUAGAUAAAAAAAAAAAACGAACCACGAAAAAAGAAGCAAAAUCACAAA",
+    "GGUUGGGUGCCAUUACGCGUCAAAAAAAAAAAAAGUCCGGUUGAAAAAAACUUACCAAAAAUAGAAUCCCCACAAAAAAAAACGAAUCUUGUAAAAGGGGGCAGAAAACUGACGAAAAGCCGUAAACACUGUAAAAAAAGGGGUUGGCGAAAAAAAAAAAAUGGAACAGGACAAAAGCAGCCAAAUCCGAAA",
+    "AGUGGAGAAACCUUACGCGCCAAAAAAAAAAAGACUUCGCGGGUAAAAAAGUACCCAAAAAUAGUGAUCGCAAUAAAAAAAAGGACCCCUGCAAAAGGGCCGCCAAAACUCGCGAAAACCGGUAAAGGCGAUAAAAAAAGGGGAUGGCUAAAAAAAAAAAACGCAACAGGACAAAAGAAGCAAAAUCACAAA"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 5,
+   "name": "The Gammaretrovirus Signal - Difficulty Level 0",
+   "length": 101,
+   "n_pairs": 32,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 53,
+     "p": 3.449406261126072e-25,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 62,
+     "p": 4.700304260996326e-41,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 62,
+     "p": 2.292053988136476e-36,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 61,
+     "p": 2.948531934340435e-39,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "..(.(..((((((....))))))..).)......((((..(((.(((((((((....)))))....)))))))))))..((((((((....))))))))..",
+   "sequences": [
+    "AACAAGACAGCCUCAAGUCGCGAUUCGGUACCUUUUGCACAGCUGCAAGGCUGGAGCCACCGCAUAGCUUUCACGAUCUCACUCCUCUUGGCCGGCGUAUU",
+    "ACGAGAAUCUCUAUACGUCACUUAAAGAUUGUCUUUACACGACUUGUGAGGUGGAACGCCAAAAAAUAUGAACGGGUCCAGCUUCCGUUUGCCCUGGAGGU",
+    "ACGACAAGAGGUCUAAGAAUGCUAAGGCUUGUCUGUCCACGAGUGGCGUGUUGGAGCACUAUUAAAGGGAAAUGUAUACAGUUGCCCUAUGGCGUACGUGU",
+    "ACGACAAUUGCUAUAAGUCGGCUAAGGCUUGUCUGUACACGAGUUGCGUGUUGGAGCGCCAAAAAAUGGUAAGGUUUCCAGCUCCCGUUUGGCGUGGAUGU"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 6,
+   "name": "Saccharomyces Cerevisiae - Difficulty Level 0",
+   "length": 379,
+   "n_pairs": 103,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 201,
+     "p": 7.50750680172466e-130,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 221,
+     "p": 1.274653622301199e-128,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 218,
+     "p": 1.4089271525622547e-130,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 221,
+     "p": 1.274653622301199e-128,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "(((((((((((........)))).((...............))....(((((.......))))))))))))....(((((((..((((........))))(((.............)))....(((((.......))))))))))))....(((((((..((((........))))((((((.......))))))....(((((.......))))))))))))....(((((((..((((........))))((((((.......))))))....(((((.......))))))))))))....(((((((..((((........))))((((((.......))))))....(((((.......))))))))))))....",
+   "sequences": [
+    "UCGGCUAGAUGUCCAAUCGACAGAGACCACAACGUUUCCACUGAUCGUUCUUUAAACUUUGGCUUGAGAGGAGGCGAUUGGUUCAACCAAUCAGCACGAACGUAACCUAUCAAUCAACUAAUUCGAGUAGUAUCAGGGAUAGCCAGAGAUCUAAAGAGAUUCCUACCCCAGUGUCUCCGUCAAUCUCAAGCGCCGAAACGCGCCCCUAAGCGGUAGUUGGCUUCUUACCUUUCGCUCCAAUUCAUCUAGAGUCCUGCGGAAUGUUUUCAGCGUUUAUGCGAACUAUAAGCAGUGUCGGCUAAACGAUCCGUAUGGGCUUGUACGGCGAGACAUCGAACCUUUGGGUCGUAUAUCGUCGCAAUAGCGGCAUACCGUAAUC",
+    "UCGCCGAGAUGUCCAAUCGAGAGAGACCACAACGUUUCCACUGAUCGUUCUUUAAACUUUGGCUGGAGAGGAGGCGAUUGGUUCAACCAAUCAGCACGAACGUAACCUAUCAAUCAACUAAUUCGAGUAGUAUCAGGGAUAGCCAGAGAUCUAAAGAGAUUCCUACCCCAGUGUCUCCGUCAAUCUCAAGCGCCGAAACGCGCCCCUAAGCGGUAGUUGGCUUCUUACCUUUCGCUCCAAUUCAUCUAGAGUCCUGCGGAAUGUUUUCAGCGUUUAUGCGAACUAUAAGCAGUGUCGGCUAAACGAUCCGUAUGGGCUUGUACGGCGAGACAUCGAACCUUUGGGUCGUAUAUCGUCGCAAUAGCGGCAUACCGUAAUC",
+    "UCGACGAGAUGUCCAAUCGAGAGAGACCACAACGUUUCCACUGAUCGUUCUUUAAACUUUGGCUGGAGAGGAGGCGAUUGGUUCAACCAAUCAGCACGAACGUAACCUAUCAAUCAACUAAUUCGAGUAGUAUCAGGGAUAGCCAGAGAUCUAAAGAGAUUCCUACCCCAGUGUCUCCGUCAAUCUCAAGCGCCGAAACGCGCCCCUAAGCGGUAGUUGGCUUCUUACCUUUCGCUCCAAUUCAUCUAGAGUCCUGCGGAAUGUUUUCAGCGUUUAUGCGAACUAUAAGCAGUGUCGGCUAAACGAUCCGUAUGGGCUUGUACGGCGAGACAUCGAACCUUUGGGUCGUAUAUCGUCGCAAUAGCGGCAUACCGUAAUC",
+    "UCGCCGAGAUGUCCAAUCGAGAGAGACCACAACGUUUCCACUGAUCGUUCUUUAAACUUUGGCUGGAGAGGAGGCGAUUGGUUCAACCAAUCAGCACGAACGUAACCUAUCAAUCAACUAAUUCGAGUAGUAUCAGGGAUAGCCAGAGAUCUAAAGAGAUUCCUACCCCAGUGUCUCCGUCAAUCUCAAGCGCCGAAACGCGCCCCUAAGCGGUAGUUGGCUUCUUACCUUUCGCUCCAAUUCAUCUAGAGUCCUGCGGAAUGUUUUCAGCGUUUAUGCGAACUAUAAGCAGUGUCGGCUAAACGAUCCGUAUGGGCUUGUACGGCGAGACAUCGAACCUUUGGGUCGUAUAUCGUCGCAAUAGCGGCAUACCGUAAUC"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 7,
+   "name": "Fractal 2",
+   "length": 284,
+   "n_pairs": 74,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 158,
+     "p": 3.4143153147451675e-102,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 132,
+     "p": 2.786810825211405e-78,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 138,
+     "p": 2.5204323038470573e-78,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 148,
+     "p": 3.740648179574925e-99,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": ".....((((((((...((((((((((..((((..........))))..((((..........))))..((((..........))))..))))))))))...((((((((((..((((..........))))..((((..........))))..((((..........))))..))))))))))...((((((((((..((((..........))))..((((..........))))..((((..........))))..))))))))))...)))))))).....",
+   "sequences": [
+    "GACACGAACUCUUCAAGUCCGCGUGCUAGGACCUCCUUAGCAACCGCAAGUGUCAACAUCCACCCGCCACCGCAUCACACGUUGGGUAGGGGAUGGGGCUCCAGGUUGCGGUUCGAGUAUACCAAUUGGUGCACUCUAAAAUAAAAAGGGCCCGAUCAAGCACCAUUCCGAAAUGCCCCUAGGAACGGCCUCAGUCUUUAUAUUUAAACUCCGACCCUUGAUACCCAUCAUUACUGACGUCAAAACCACUCCGCUCAAGCUUAGUCUGUACGCACGGGUUAGUU",
+    "GACACCGUUCAAGUCAAUACAAGAGCAAGUUUCAACUUAGCAACGGCUAGCUUCAAAAUCCAGGAACCAGCGCAUCACACGUUGCUUACCGGCGCGAGAUCUCACUGCGGGUUCGAGUAUACCAAUCUACGCAGGAAAAAAUAAAAUAACACCUCGCAAGCACCAUUUUAUAAUAGUCGCGGCAACCCCCUUACGCUUUUUGUUUAAAUUCCGCCCCCACACACCCAUAAUUAAUCACAACAAAACCCCUCCUCCCAAGCAUACGCGGCACGCUAGGAUUAGUU",
+    "GUCACCGUUCAAGUCAGUACAAGUGCAAGUAUCUCCUUAGCAACGGCUAGCUUCAAAAUCCAGGCACCACCGCAUCACACGUUGGGUAGCGGAGGGGGAUCCUCCUUCGGGUUCGAGUAUACCAAUUGACGCAGGAAAAAAUAAAAAGACACCUAUCAAGCACCAUUUUGAAAUGCCCGCGGCAACCCCCUUACGCUUUGUGUUUAAAUUCCGACCCCACACACCCAUAAUUACUCACGUCAAAACCCCUCCGCCCAAGCUUAGGCUGUACGCUCGGGUUAGUU",
+    "GACACCGUGCCAGCCAGUACACGUGCAAGUACCUCCUUAGCAACGGCUAGCUUCAAAAUCCAGCCACCAGCGCAUCACACGUUGCGUAGCGGAGGGGGAUCCAACUUCGGGUUCGAGUAUACCAAUUGACGCAGGAAAAAAUAAAAAGACACCUCUCAAGCACCAUUUUGAAAUGCCCGCGGCAACCCCCUUACGCUUUUUGUUUAAAUUCCGACCCCACACACCCAUAAUUACUCACGUCAAAACCCCUCCGCCCAAGCUUAGGCUGUACGCUCGGGUUAGUU"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 8,
+   "name": "G-C Placement",
+   "length": 12,
+   "n_pairs": 4,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 7,
+     "p": 1.5660446713234697e-05,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 7,
+     "p": 2.093584309799117e-08,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 7,
+     "p": 2.4982217582501006e-05,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 7,
+     "p": 2.093584309799117e-08,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "((((...)))).",
+   "sequences": [
+    "GGUGUCGGCACG",
+    "UGUGUCGGCGCG",
+    "GGUGUCGGCGCG",
+    "UGUGUCGGCGCG"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 9,
+   "name": "The Sun",
+   "length": 258,
+   "n_pairs": 90,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 159,
+     "p": 3.406839510922805e-131,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 163,
+     "p": 1.5579170689453004e-131,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 171,
+     "p": 2.321010394358875e-146,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 168,
+     "p": 2.6988081624994437e-139,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "(((.(((((((...))))..))))))...(((.(((((((...))))..))))))...(((.(((((((...))))..))))))...(((.(((((((...))))..))))))...(((.(((((((...))))..))))))...(((.(((((((...))))..))))))...(((.(((((((...))))..))))))...(((.(((((((...))))..))))))...(((.(((((((...))))..))))))",
+   "sequences": [
+    "CCUCCGAGCUAUACGUGCCCUCCUAGAGAACAUGAAAACCUCAGCCCAAAUCCGGGAAGGCAAGCUUAGUUCCCGCUACCGGCUCAAGGAACUUGGACAGAUCAGAAGGUAGCCCGAUGUAUGGCUCAACACUUCAGGGUUAAAAGGUUUGUAAAAGAUUACCCCCGCUAUGCCUGGGGAUUUAUAAAACGCAAAUUGCCGAUACACGAGGGUAAAAUUUUUCGGGUGCUUCGGAGAUCUGUGCGAUCGAGUUCUGUC",
+    "GCGUUAGUGUUAAUGUACCCCCUUUGAGAAGACUCGUAGGUCACCGUAACAGUUGGAAGUCAGGUGCUCUCCCUACAUGAGUCUGAAAGGAGCAGACUAGAGGGCAAGCCAAACCAUCCUACCCGGUAAUCGCUAAUGGGCGAACCCAUACUAAUGGAUGUACCCCUCUGUGACACGGUCGAUUCAAAUCAAAAGCACCAAAAUAUCUAUGUGGAAAAUUAUCAGGAGCUUCUGUGGUUGUGACGUGAACUGUGUCUA",
+    "CCCCCGGUGCAAACGGGCCCCCCUUGAGAAGACGUGUAGCUCACUCCAACAGUUGGAAGGCAGUCUUUAUUCCCGCAACCGGCUCAAAGAAGCUGAGCAGACGACAAUGUAGCCCGAGGUAUGGCUCAAUCCCUAAGGGUCAAAAGGUUUGUAAAAGAUUAACCCCGCUGUGCCUGGGGAUUUACAAAUCGCAAGCACCCAAAAAUCGAGGGGAAAAGUUUUCGGGAGCUUCGGUGAUCUGUGCGAGCGAGGUCGGUC",
+    "CCUCCGGUGCAAACGGGCCCCCCUUGAGAAGACGUGUAGCUCACCCCAACAGUUGGAAGGCAGGCUUUGUUCCCGCAACCGGCUCAAAGAAGCUGAGCAGACGACAAGGUAGCCCGACGUAUGGCUCAAUCCCUAAGGGUCAAAAGGUUUGUAAAAGAUUAACCCCGCUGUGCCUGGGGAUUUACAAAUCGCAAGCACCCAAAUAUCGAGGGGAAAAGUUUUCGGGAGCUUCGGUGAUCUGUGCGAGCGAGGUCUGUC"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 10,
+   "name": "Frog Foot",
+   "length": 45,
+   "n_pairs": 12,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 21,
+     "p": 1.9209528587840665e-20,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 16,
+     "p": 2.988987560877796e-13,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 21,
+     "p": 6.027674894190677e-23,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 19,
+     "p": 2.645498337797898e-14,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "..........((((....))))((((....))))((((...))))",
+   "sequences": [
+    "AAUUAACAAAUCGCAAAACAUCUGCUGUAGUAAGUCGGAAUGUGG",
+    "UAUUAACAAACAUCAAAAGCAGCCCCAAAAGCCGUGAGAAUGGGC",
+    "UAUUAACAAACCUCAAAAACAUGAGCAAAACCCUUGUGAAAGGGG",
+    "UAUUAACAAAUCUCAAAAGGAUGAGUAAAAGCCCUGUGAAUGGGG"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 11,
+   "name": "InfoRNA test 16",
+   "length": 36,
+   "n_pairs": 14,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 23,
+     "p": 1.783437696219178e-15,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 20,
+     "p": 9.648383878932826e-13,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 20,
+     "p": 8.921616335964098e-07,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 25,
+     "p": 5.0040931619883924e-14,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "((((((.((((((((....))))).)).).))))))",
+   "sequences": [
+    "GUAAGCAGCGGAUUGUAAACUUGGUUCAUCCCAGAG",
+    "GGAUCAACGCGGGAUAUAAGGUAGUUUAGCAUAGCC",
+    "AAUUCCAUGCGCAACAAAAAGUGCUGUAACCGAGGC",
+    "GGAACUAUGCUCGACAAAAGAUGUUUCAGCUAGGGC"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 12,
+   "name": "Mat - Martian 2",
+   "length": 213,
+   "n_pairs": 72,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 128,
+     "p": 7.423285732991429e-72,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 143,
+     "p": 1.485386104515456e-98,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 125,
+     "p": 5.576534222338169e-92,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 135,
+     "p": 2.6111401376207505e-80,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "((((....))))...(((((((..(((((((.......))))))))))))))...((((((((......(((((((.(((((((.......))))))))))))))...((((((((((((((.......))))))).)))))))......))))))))...((((((((((((((.......)))))))..)))))))...((((....))))",
+   "sequences": [
+    "GUGAGCACACGGACCCGCUGCUCUCUGAAUUAUUAUUAUACCGCCAGAGCUUAUUAGAAGGCACAGCCAGCUAACACAAGGAACAAGUAGAGGGAUUUCCGGAAUUCCAUAGCAACCGAGCCUUAUCGCCGACUGGUGCUGUUUCGACCUGCGGGACCAACUAAUAGCUCGUGAUUCUCCUUGCGUUAAGUUCCACUUAAUACCGAUAACCGA",
+    "GUGUGCACAGCGACUCGUUGCUCUCUGAUUCAUUAUUAUAGCGCCAGAGCUCAUUAGAAGGCACAGCCAGCUAAUACGUGAAACAAGUAGAGUGCUUCCCGGGAGUCCGUAGCAACACAGCCUUAUCGCCGAGUGGUGAUGUUUCGACCUGCGGGGUCAACUGAUAUCUGGGGGUUCUCCUUGCGUUAAGUUCCGCUCAAUAGCGAUAACCGG",
+    "GACAGCACCCCGACCGGGUGGUCUAUGAAUAAUUAUUACAACGCCAGAGCUAAUUAGAAGGAACAGCCAGACAGCCCAUGGGACAAGUAGAGGACAGUCCGGGAUUCCGUAGCAAUCGAGGCUUAUCGCCGAGGGGUGCUGUUUCGACCUGCGGGAUCAACUGAUGUCUGGUGGUUCUCCUUGCGUUAAGUUCCACUCAAUACCGAUAACCGA",
+    "GUGAGCACUCCGACCGGCUGCUCUCUGAUUUAUUAUUAUAGCGCCAGAGCUCAUUAGAAGGCACAGCCAGCUAACACAUGGAACAAGUAGAGGGCUUCCCGGAAUUCCGUAGCAACCGAGCCUUAUCGCCGAGUGGUGCUGUUUCGACCUGCGGGAUCAACUGAUAUCUGGUGGUUCUCCUUGCGUUAAGUUCCACUCAAUACCGAUAACCGA"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 13,
+   "name": "square",
+   "length": 67,
+   "n_pairs": 26,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 38,
+     "p": 2.8145103506735837e-29,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 36,
+     "p": 2.5428162518287264e-24,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 1.2727495849694895e-21,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 37,
+     "p": 1.7636197640170593e-21,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "((((((((((((((((((((((((((...))))))....)))))))....))))))....)))))))",
+   "sequences": [
+    "GAAGAGCGAUCGGCAGCGCGCUGGCUAAAGAUCGCAAAACACCUACAAAAGGGCGCAAAAGAGGCCG",
+    "CCGGGCCCUCCCUAUUUGUGGCCGGGAAAGAAGCGAAAAGCUACACAAAAGUUCCGAAAACCCCGAG",
+    "GCACUCGGGGCCGGUGCCACCUCCAGAAAGCCUGCAAAAGCAGAUCAAAAUAGCUGAAAAAGGCCAC",
+    "GCAACCUAAGCCUGCGCAUACUCCGGAAAAGUUGCAAAAGCCGCACAAAAGAACCGAAAAAAGCCAG"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 14,
+   "name": "Six legd turtle 2",
+   "length": 98,
+   "n_pairs": 14,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 26,
+     "p": 1.1686310135248667e-23,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 35,
+     "p": 2.7124469952377757e-25,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 29,
+     "p": 9.119045369712204e-24,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 31,
+     "p": 2.782768344954623e-21,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": ".....((...((....))...((....))...((....))...((....))...((....))...((....))...))....................",
+   "sequences": [
+    "GAAAAGCUAAGCUAUACCAAUGCUACCGCAAACCUCUAUGUCAUCAUUUACAACGACCCAGGUACACGUAAACCAUCCUAUAUAUACAUAACAACUAC",
+    "CAAAAGCUAAGUUAUAGAAAUGCUACCGUAAACGUCUAUGACAUCAUUUACAACGACCCAGCUACGCGUAAGCCAUUCUAUAUAUACAUAACAACUAC",
+    "GAAAACCUAAGCUAUAGCAAUGCUACCGUAAACCUCUAUGACAUCAUUUACAACGGCCCAGGUACGCGUAAGCCAUCCUAUAUAUACAUAACAACUAC",
+    "GAAAAGCUAAGCUAUAGCAAUGCUACCGUAAACCUCUAUGACAUCAUUUACAACGACCCAGGUACGCGUAAGCCAUCCUAUAUAUACAUAACAACUAC"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 15,
+   "name": "Small and Easy 6",
+   "length": 30,
+   "n_pairs": 7,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 10,
+     "p": 2.1231308203091754e-13,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 10,
+     "p": 1.845710372136684e-11,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 7,
+     "p": 6.231452054687606e-17,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 15,
+     "p": 1.6183263692844047e-16,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "(((((.....))..((.........)))))",
+   "sequences": [
+    "CCUGGACCAGACCCUUUCUAUAAUUGACAC",
+    "CCUCUACCAGGGACGCUCUAUAAUUGCGAA",
+    "CUCCUACCAUUUCCGAUCUAUAAUUCAAUU",
+    "CUCCUACCAUGUCCGUUCUAUAAUUGACAU"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 16,
+   "name": "Fractile",
+   "length": 105,
+   "n_pairs": 14,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 31,
+     "p": 1.0682864081763793e-26,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 27,
+     "p": 4.786125167007244e-32,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 5.684726118359867e-30,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 5.684726118359867e-30,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "............((....))...((...((....))..((...((....))...))..((....))...))..((....))........................",
+   "sequences": [
+    "AGACAAACAUAAUCACACGUCACGUCCAGUUCAAGCACGCCAACCGAUCACCCUGCACAGACCUUGAUCCGUCGCCAUACGUUACCAUCUCAAUUUCCGUUGACU",
+    "GUACAAACAUAACCACACCCCACCUCCAAUUCAAGCACGCCAACUGAUCUCCCUGCACAGACCUGGAUCCUUCGCCAUAGGUUACCAUCUCAAUUUCCGUUGACU",
+    "GUACAAACAUAACCACACGCCACCUCCAAUUCAAGCACGCCAACUGAUCGCCCUGCACAGACCUGGAUCCGUCGCCAUAGGUUACCAUCUCAAUUUCCGUUGACU",
+    "GUACAAACAUAACCACACGCCACCUCCAAUUCAAGCACGCCAACUGAUCGCCCUGCACAGACCUGGAUCCGUCGCCAUAGGUUACCAUCUCAAUUUCCGUUGACU"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 17,
+   "name": "Six legd Turtle",
+   "length": 105,
+   "n_pairs": 14,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 39,
+     "p": 2.6018940434134266e-32,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 45,
+     "p": 6.814601582005719e-42,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 40,
+     "p": 1.2832207086026702e-32,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 47,
+     "p": 3.7916017186610235e-39,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": ".....((....((....))....((....))....((....))....((....))....((....))....((....))....))....................",
+   "sequences": [
+    "UCAAAGGAAAAUAUUAUGGAACUCUUAGCGUAUUAUCCUAACGUCCCGUAACUGCUUCAGUCCACAGGCGAAUAAUAUAAUUACUCUACAAAAUGAUAGAACAAA",
+    "UCUAAGUAAAAGCUUAUUGAACUGUUAGCCUAUUAUCCUAACCUCCCGUAACUGAUUCAGUCCACGGGCGAGUAAUAUAAUUAUCCUACAAAAUGAUAGAACAAA",
+    "CCCAAAGAAAAGCUUAUACAACUGGUAGCGUAUUAGCCUAACCUCCCGUAACUGCUUCAGUCCACGAGCGAGUAAUAUAAUUAGCCUACAAAAUGAUAGAACAAA",
+    "UCUAAUUAAAAGGUUAUUGAACUGGUAGCGUAUUAGCCUAACCUCCCGUAACUGCUUCAGUCCACGGGCGAGUAAUAUAAUUAGUCUACAAAAUGAUAGAACAAA"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 18,
+   "name": "snoRNA SNORD64",
+   "length": 67,
+   "n_pairs": 17,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 33,
+     "p": 1.0282317288153565e-26,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 28,
+     "p": 5.901226047596664e-21,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 29,
+     "p": 3.9841838074260176e-19,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 24,
+     "p": 5.7644502537551464e-21,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "((((((.....(((....(((...(((((.............)))))....)))..)))..))))))",
+   "sequences": [
+    "GCGAGACGUGAGGGUCCCAAGCUUACAAUAUCCCGCUCUCCCAACACUUUACGGCCUAUCUGGGUGC",
+    "UCUCUUCUUAAUUGAUGACCGCCUGCGGGAUCCCUCUCUCCCCUUAGCUUAGACCGCAUCACCGUUU",
+    "ACCGAGAUUAAGGGUCCCCAGCCUGUACCAUCCCUCUCUCCCGUCAGUUUAGGCCCCAUCUGCCGGU",
+    "GCGCGCAUUAAGGGUCCCUAGCCUGCGCUAUCCCUCUCUCCCGUCGGUUUAGACCCCAUCUGCGUGU"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 19,
+   "name": "Chalk Outline",
+   "length": 104,
+   "n_pairs": 26,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 53,
+     "p": 7.253436289308973e-36,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 43,
+     "p": 1.439106181076631e-28,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 44,
+     "p": 1.8198637970938885e-26,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 48,
+     "p": 4.027092938929861e-27,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": ".....((((.(((((....)).))).(((.(((....)))))).((((((....)).)))).(((((....))).)))))).......................",
+   "sequences": [
+    "CCUAAGGUUCGGCGUGUCACCCCAUUCGCGGGUGUUACACCCCACUUUGGAUCAGCUGCAACGUCGUAAUUUCAUGCUGCAUUGCUUAACGCCUCCCUUCCUAA",
+    "CCUAAGGUUCGCCGUGUCACCCUAUUCGCGGUUGUUACAUCCCACUUCGCAUCAGCUUCUACGCGGUAAUUUCUUGCGUCAUUGCUUAACGCCUCCCUUCCUAA",
+    "CCUAAGGUUCGCCGUGUCACCCUAUUCGCGGUUGUUACAUCCCACUUCGCAUCAGCUUCAACGUGGUAAUUUCUUGCGUCAUUGCUUAACGCCUCCCUUCCUAA",
+    "CCUAAGGUUCGCCGUGUCACCCUAUUCGCGGUUGUUACAUCCCACUUUGCAUCAGCUUCAACGUGGUAAUUUCUUGCGUCAUUGCUUAACGCCUCCCUUCCUAA"
+   ],
+   "folds_total": 16
+  },
+  {
+   "id": 20,
+   "name": "InfoRNA bulge test 9",
+   "length": 42,
+   "n_pairs": 17,
+   "turns": [
+    {
+     "turn": 0,
+     "format_ok": true,
+     "bpd": 18,
+     "p": 1.083748723672616e-15,
+     "ned": -1.0,
+     "folds_so_far": 2
+    },
+    {
+     "turn": 1,
+     "format_ok": true,
+     "bpd": 24,
+     "p": 3.3314915086973986e-20,
+     "ned": -1.0,
+     "folds_so_far": 6
+    },
+    {
+     "turn": 2,
+     "format_ok": true,
+     "bpd": 27,
+     "p": 8.737635970470206e-21,
+     "ned": -1.0,
+     "folds_so_far": 10
+    },
+    {
+     "turn": 3,
+     "format_ok": true,
+     "bpd": 28,
+     "p": 1.3494781393361076e-25,
+     "ned": -1.0,
+     "folds_so_far": 14
+    }
+   ],
+   "solved": false,
+   "solved_at_turn": null,
+   "folds_at_solve": null,
+   "format_ok_turns": 4,
+   "target": "(((((((.(.(.(.(((((((....)))))))))))))))))",
+   "sequences": [
+    "CUGUUUUGCUCUAGUCGUAUCAACACACACUGAUAGAAGCGU",
+    "AUGCCUGUCUAUGGAUGAGUUAAAAGGGAGUGCUAGAAAGAU",
+    "UGCUCUGUUUUUGGGUCACGGAAAAUUCAUUGCACUGGAAGC",
+    "CUGCCUGUCUCUGGGUGACUUAAAAGUGAUUGCUCGGAAGAU"
+   ],
+   "folds_total": 16
+  }
+ ]
+}

@@ -1,0 +1,187 @@
+{
+ "shard": 0,
+ "n_shards": 540,
+ "n_requested": 3500,
+ "n_written": 2165,
+ "n_attempts": 6419,
+ "wall_sec": 5433.62,
+ "sec_per_traj": 2.5098,
+ "folds": {
+  "mfe": 479647,
+  "pf": 8476
+ },
+ "folds_per_traj": 225.46,
+ "drops": {
+  "drop_balance": 3085,
+  "drop_unsolved": 1135,
+  "drop_trivial": 34
+ },
+ "drop_rate": 0.6627,
+ "stopped_on_time": 1,
+ "per_source": {
+  "uniform_random": {
+   "n": 1864,
+   "folds": 11116,
+   "wall": 214.77366000000023,
+   "sec_per_traj": 0.1152,
+   "folds_per_traj": 5.96
+  },
+  "real_archiveii": {
+   "n": 215,
+   "folds": 7716,
+   "wall": 25.706300000000024,
+   "sec_per_traj": 0.1196,
+   "folds_per_traj": 35.89
+  },
+  "synthetic_grammar": {
+   "n": 86,
+   "folds": 3644,
+   "wall": 17.889339999999997,
+   "sec_per_traj": 0.208,
+   "folds_per_traj": 42.37
+  }
+ },
+ "stratum_hist": {
+  "1": 27,
+  "2": 128,
+  "3": 308,
+  "4": 433,
+  "5": 739,
+  "6": 434,
+  "7": 37,
+  "8": 35,
+  "9": 24
+ },
+ "leakage_guard": {
+  "real_source": "data/archiveii/archiveii1144.jsonl",
+  "forbidden": [
+   "eterna100_v1.jsonl",
+   "eterna100_v2.jsonl",
+   "taneda27.jsonl",
+   "taneda29.jsonl",
+   "designs.jsonl"
+  ],
+  "real_pool_size": 1143,
+  "real_pool_len": {
+   "min": 30,
+   "median": 116,
+   "max": 234
+  },
+  "real_pool_caveat": null
+ },
+ "provenance": {
+  "rna_version": "2.8.0",
+  "energy_params": "Turner2004 (ViennaRNA 2.x default, 显式 params_load_RNA_Turner2004)",
+  "temperature_C": 37.0,
+  "dangles": 2,
+  "noLonelyPairs": 0,
+  "kT_kcal_per_mol": 0.6163207755023825,
+  "pinned": true,
+  "python": "3.11.18",
+  "host": "c0707a-s13.ufhpc",
+  "platform": "Linux-5.14.0-687.39.1.el9_8.x86_64-x86_64-with-glibc2.34",
+  "conda_env": "rnad_eval",
+  "slurm_job": "53477955",
+  "harness_git": null,
+  "compute_bpp": 0,
+  "pf_scale": "exp_params_rescale(e_mfe)",
+  "generator": "harness/gen_sft.py",
+  "label_mode": "attempt",
+  "seed": 1234,
+  "shard": 0,
+  "n_shards": 540
+ },
+ "requested": {
+  "length_dist": [
+   [
+    [
+     30,
+     80
+    ],
+    0.4
+   ],
+   [
+    [
+     80,
+     150
+    ],
+    0.4
+   ],
+   [
+    [
+     150,
+     400
+    ],
+    0.2
+   ]
+  ],
+  "corrupt_dist": [
+   [
+    [
+     0.0,
+     0.1
+    ],
+    0.3
+   ],
+   [
+    [
+     0.1,
+     0.3
+    ],
+    0.4
+   ],
+   [
+    [
+     0.3,
+     0.6
+    ],
+    0.2
+   ],
+   [
+    [
+     0.6,
+     1.0
+    ],
+    0.1
+   ]
+  ],
+  "turns_dist": [
+   [
+    [
+     1,
+     1
+    ],
+    0.3
+   ],
+   [
+    [
+     2,
+     3
+    ],
+    0.5
+   ],
+   [
+    [
+     4,
+     6
+    ],
+    0.2
+   ]
+  ],
+  "source_dist": [
+   [
+    "uniform_random",
+    0.7
+   ],
+   [
+    "real_archiveii",
+    0.2
+   ],
+   [
+    "synthetic_grammar",
+    0.1
+   ]
+  ],
+  "monotone_frac": 0.8
+ }
+}
