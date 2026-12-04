@@ -156,17 +156,80 @@ Python 侧的 `random.Random(seed)` 只决定**初始序列**，管不到 C 里�
 3. **权威批里那 3 个拆进程格子不再是相对缺陷** —— 不是那 3 格特别不可复现，
    而是全部都不可复现。它们仍然保留并在表里注明，不剔除任何一份。
 
-#### 修法是一行（给后续运行用）
+#### 修法：`RNA.init_rand(seed)` 是必要的，但**单独它不够**
 
 ```python
 import RNA
 RNA.init_rand(seed)      # 在每个求解进程（含 fork 出来的 worker）里调一次
 ```
 
-实测跨独立进程 **3/3 逐字节相同**；2026-11-29 探针的第 2 关也早就给过同向证据
-（同进程两次都 `init_rand(777)` → 计数相同）。
+**验证实验（2026-12-04，`slurm/96_initrand_real2.sbatch`）** —— 走的是产出权威批
+的那条代码路径（`run_campaign_v2.py --method rnainverse`，`--fold-budget 10000`，
+ViennaRNA 2.8.0），靶标取 Eterna100-V1 里长度 30–80 的最短 10 题，
+每个 arm 都是**独立的进程启动**：
+
+| arm 对比 | `designed_sequence` 逐字节相同 |
+|---|---:|
+| A1 vs A2（都 `init_rand(20261204)`） | **10 / 10** |
+| B1 vs B2（都不播种 = 权威批口径） | 3 / 10 |
+| A1 vs B1（跨 arm） | 1 / 10 |
+
+B 组这个**阴性对照是必需的**：不播种时 7/10 不同，所以 A 组的 10/10 不是
+"这些题答案唯一"造成的假象。靶标特意避开了 V1 最短的那几题（12–17 nt），
+因为那种长度上解可能唯一，两组都会全同、什么也证明不了。
+
+此前这条建议只有一个 24 nt 玩具靶标的证据（0/3 不播种 vs 3/3 播种）。
+
+**不是用精度换来的**：四个 arm 的自判命中都是 7/10，平均 bpd 都是 0.90。
+
+##### 🚨 但「可复现」只到答案那一层，搜索过程仍然不确定
+
+同样这两个播种 arm，逐字段比下来是这样的：
+
+| 字段 | A1 == A2 |
+|---|---:|
+| `designed_sequence` | **10 / 10** |
+| `gen_reported_bpd` | **10 / 10** |
+| `fold_calls_counted` | 8 / 10 |
+| `steps_done`（重启次数） | 8 / 10 |
+| `fold_calls_estimated` | **0 / 10** |
+| `fold_calls_used_maxrule` | **0 / 10** |
+
+原因在 `harness/run_rnainverse.py` 的 `solve_one()`：停止判据是
+
+```python
+def estimated(): return int((time.perf_counter() - t0) / per_call)
+def used():      return max(counted(), estimated())
+...
+if used() >= budget: break
+```
+
+而 C 内部的折叠 Python 层看不见（`counting = lower_bound_c_internal_invisible`，
+实测 `counted` 只有 2–56，而 `estimated` 上到 10,581）→ **预算实际由墙钟决定**。
+播种钉住的是「第 r 次重启从哪条序列起步」，钉不住「一共重启几次」。
+本次 10 题里有 2 题（id 57、66）重启次数就不同，只是多出/少掉的那几次重启
+没能改进当前最好解，所以最终答案仍然相同。
+
+**所以口径要写准**：`init_rand(seed)` 让答案在这 10 题上逐字节重现，
+但**不是按构造保证**的。要拿到有保证的确定性，得同时满足两件事：
+
+1. `RNA.init_rand(seed)`（钉随机流）；
+2. **按计数而非墙钟计预算** —— 即启用 `harness/foldshim.c` 的 `LD_PRELOAD` 垫片
+   （见 `slurm/88_rnainverse_counted.sbatch`），让 `counting` 变成真实计数，
+   停止点也随之确定。
+
+只做第 1 件，就是本次观察到的状态：答案大概率重现，但过程不可复现、
+且没有理由保证答案一定重现。
+
 ⚠️ **本批已交付的数据全部产生于"未播种"状态**，不会追加这一行去重跑 ——
 那会让新旧产物不可比。这条是给**将来**的运行用的。
+实现上留了开关（默认关）：`harness/run_rnainverse.py --init-rand <seed>`，
+或环境变量 `RNAINV_INIT_RAND=<seed>`。
+**必须用环境变量那条路**才能作用于权威批的管线 —— 因为
+`run_campaign_v2.run_rnainverse()` 直接调 `solve_one_bounded()`、不经过
+`run_rnainverse.main()`，命令行开关在那条路径上是空操作（这个坑在验证实验的
+第二次尝试里栽过一次）。实际用的种子会写进产物的 provenance。
+
 一旦播了种，「进程内运行历史会影响结果」就会**真的**成立（因为随机流变成确定的
 且被前面的题推进过），那时「整块重跑」才成为必要条件。
 ### 2.3 Eterna100 V1 与 V2 有 81 道题是同一个靶标
