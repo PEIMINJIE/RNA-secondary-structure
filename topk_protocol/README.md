@@ -58,6 +58,10 @@ Case B 的 10 条候选是 i.i.d. 的，谁进第 1 位是任意的。把顺序�
 
 ### 2.1 NEMO 与 DesiRNA 都不是逐字节可复现的（两种不同的原因）
 
+> 加上 §2.2 的 RNAinverse，**七条 baseline 里有三条跨进程不可复现**，
+> 三种不同的原因：NEMO 根本没播种；DesiRNA 播了种但 replica-exchange 跨进程；
+> RNAinverse 被 ViennaRNA 库自己按时间播了种。
+
 **NEMO —— 根本没播种，任何人都复现不了。**
 `run_campaign_v2.py` 的 `run_nemo` 接受 `seed` 形参，但它调的是
 `subprocess.run([nemo_bin, "-i", "1000000", target], env=env)` —— **seed 既没传给
@@ -90,23 +94,78 @@ replica-exchange、跨进程。2026-12-04 做了一次**同配置同核数**的�
 对比之下，SamplingDesign 是确定的：8 线程 vs 权威批 32 线程，
 `designed_sequence` **150/150 逐字节相同**（`harness/sd_thread_check.py`），
 所以才敢把它的核需求从 32 降到 8。`verify.py` 同样是确定的（见 §4）。
-### 2.2 RNAinverse 的结果依赖**进程内的运行历史**
+### 2.2 🚨 RNAinverse 跨进程**完全不可复现**（本条已于 2026-12-04 改写）
 
-`harness/run_rnainverse.py` 只给 Python 侧的 RNG 播种，那只决定初始序列。真正做搜索的
-`RNA.inverse_pf_fold` 是 ViennaRNA 的 C 实现，用库内**进程级全局** RNG（`urn()`），
-而代码**从未调用 `init_rand()`**。后果两层：
+**先说改写了什么。** 本仓库 2026-12-03 的交付版在这一节写过：
 
-1. 不播种 ⇒ C 侧静态种子是固定常量 ⇒ **一个全新进程**跑同一串题，结果可复现。
-2. 同一道题的结果**取决于该进程在它之前跑过几道题** ⇒ **「分块方式」本身就是配置的一部分**。
+> 「不播种 ⇒ ViennaRNA 的 C 侧静态种子是固定常量 ⇒ **一个全新进程**跑同一串题，
+>   结果可复现。权威批能复现靠的就是这个。」
 
-→ **复跑 / 补跑 RNAinverse 必须整块重跑，不能只补块内缺的几题。**
+**这句话是错的，已实测推翻。** 下面是正确的机制与证据。
 
-权威批里有 **3 个格子是拆进程跑的**（`rnainverse_v1` seed4/chunk4、`rnainverse_v2`
-seed2/chunk4 与 seed6/chunk4，均为 7+3+7+3=20），涉及 60/1600 = **3.75%** 的
-RNAinverse V1+V2 数据。每条记录本身仍是合规运行，对 i.i.d. 的 Case B 只是换了一个
-有效样本 → **数值不算错**，但**按文档配方不可复现**。已另补单进程版，
-两份都保留并在表里注明，**不剔除任何一份**。
+#### 证据一：同一整块、全新进程重跑 → 40 题只有 1 题相同
 
+V1 的 `seed8/chunk4` 与 `seed9/chunk4` 同时存在两份产物：原批产物，以及后来
+另一个 12 h 作业做的**整块**保险重跑（`_rerun`）。配置逐项一致 —— 题号 81–100
+同一整块、同 seed、`--fold-budget 10000`、`--fuse-sec 7200`、ViennaRNA 2.8.0、
+Turner 2004 / 37 °C / dangles=2 / noLP=0（两份 provenance 核对过）。
+
+| 格子 | 逐字节相同 |
+|---|---:|
+| seed8 / chunk4 | **0 / 20** |
+| seed9 / chunk4 | **1 / 20** |
+| 合计 | **1 / 40** |
+
+#### 证据二：机制 —— 库自己按时间播种，`fork()` 会把状态复制走
+
+两次**独立启动**的 `python -I` 进程，同一道题各跑 3 次：
+
+| 条件 | 跨进程相同 |
+|---|---:|
+| 不动种子 | **0 / 3** |
+| 先 `RNA.init_rand(20261204)` | **3 / 3** |
+
+即：ViennaRNA 2.8.0 的 `urn()` 在**首次使用时由库自己按时间（+pid）播种**，
+而 `harness/run_rnainverse.py` 从未调用 `RNA.init_rand()`。
+Python 侧的 `random.Random(seed)` 只决定**初始序列**，管不到 C 里的 adaptive walk。
+
+#### 为什么我们之前得出了相反的结论（这条教训值得单独记）
+
+2026-11-29 的探针 `harness/rnainverse_seed_probe.py` 第 3 关测的是
+**两个 `fork` 出来的子进程**，结果「相同」，于是被读成「全新进程可复现」。
+但 `fork()` 会把父进程**已经初始化好的** `rand_xsubi` 整份复制给子进程 ——
+那一关在设计上就**无法区分**「静态固定种子」与「父进程播过种之后再 fork」。
+真正的判据必须是两次**独立启动**的进程。
+
+两套观测现在完全自洽：
+- 同一次启动内部 fork 出来的子进程 → 共享父进程那一刻的状态 → **相同**；
+- 两次独立启动 → 基准状态由时间决定 → **不同**。
+
+#### 推论（三条，都要改口径）
+
+1. **RNAinverse 与 NEMO 同类**：结果不可复现，只是一个在库里、一个在二进制里。
+   每一次运行仍是合法的 Case B i.i.d. 采样，**数值不算错**，但不可审计。
+2. **「分块方式是配置的一部分」这条失去意义**。它成立的前提正是「静态种子固定」。
+   既然每次启动的随机基准都不同，拆不拆块都不改变「不可复现」这个事实。
+   「补跑必须整块重跑」因此**没有可复现性上的收益**（只是记账更干净）。
+   实测佐证：把 V2 那个拆进程格子换成单进程整块版，RNAinverse 的 V2 Score
+   只动 **−0.0001**（见 §3 的敏感性一列）。
+3. **权威批里那 3 个拆进程格子不再是相对缺陷** —— 不是那 3 格特别不可复现，
+   而是全部都不可复现。它们仍然保留并在表里注明，不剔除任何一份。
+
+#### 修法是一行（给后续运行用）
+
+```python
+import RNA
+RNA.init_rand(seed)      # 在每个求解进程（含 fork 出来的 worker）里调一次
+```
+
+实测跨独立进程 **3/3 逐字节相同**；2026-11-29 探针的第 2 关也早就给过同向证据
+（同进程两次都 `init_rand(777)` → 计数相同）。
+⚠️ **本批已交付的数据全部产生于"未播种"状态**，不会追加这一行去重跑 ——
+那会让新旧产物不可比。这条是给**将来**的运行用的。
+一旦播了种，「进程内运行历史会影响结果」就会**真的**成立（因为随机流变成确定的
+且被前面的题推进过），那时「整块重跑」才成为必要条件。
 ### 2.3 Eterna100 V1 与 V2 有 81 道题是同一个靶标
 
 `harness/bench_overlap.py` 实测：V1 ∩ V2 = **81 / 100**（id 1→1 … 20→20 一一对应），
@@ -140,7 +199,7 @@ Taneda27 ⊂ Taneda29 = 27，ArchiveII 与三者交集 0，各文件内部 0 重
 `excluded_ids`。注意：`data/taneda/taneda27.jsonl` 是**重新编号**过的，
 **不能**用它去索引 taneda29 的产物（从 id=16 起会整体错位）。
 
-### 2.7 本批修掉的三个流水线 bug（都会影响数字，必须交代）
+### 2.7 本批修掉的四个流水线 bug（都会影响数字，必须交代）
 
 1. **配对检验在 N=1144 上整个崩掉**：原实现 `math.comb(n,i) * 0.5**n`，
    `comb(1144,572) ≈ 1e342` 超出 float 上限 → `OverflowError`。
@@ -163,29 +222,85 @@ Taneda27 ⊂ Taneda29 = 27，ArchiveII 与三者交集 0，各文件内部 0 重
 
 ---
 
+4. **变体选择曾按文件名排序"碰巧选对"，收紧 glob 后变成静默归零**。
+   RNAinverse 的 `chunk4` 有三种后缀产物：`_pN`（当初拆进程跑的若干段，合起来才是
+   一块）、`_rerun`（原块撞时限后整块重跑）、`_uniform`（为拆进程格子补的单进程整块版）。
+   旧实现用宽 glob 把它们一起读进来，靠「后读覆盖先读」+ 文件名排序才刚好选对 ——
+   那是**巧合，不是策略**。而 bug 2 把 glob 收紧成严格正则之后，这些后缀文件
+   **全部被漏掉**，V1/V2 的那些格子会变成「没交答案」记 `q=0`。
+   现在改成按**声明的优先级**选一份（`--variant-priority`），并把每个有多份的格子
+   连同"可用性"一起打印，逐格可查。
+   第一版的优先级只看「文件在不在」，于是 V2 的 `s8/s9 chunk4` 选了**撞时限的原块**
+   （只剩半截 `.jsonl`、没有 `.verified.jsonl`）→ 未验证 33 条、空位 7 个，
+   RNAinverse 的 V2 Score 0.5298 是错的。已把"可用"定义为**该变体至少有一个
+   `.verified.jsonl`**，修正后 **0.5314**。
+   这个错是被本批新加的「未验证 / 仅raw」计数抓出来的；按修改之前的代码它会静默通过。
+
+---
+
 ## 3. 结果
 
-见 `results/table_s7.md`（§7 报告表）、`results/archiveii_paired_*.md`、
-`results/taneda29_paired_*.md`。逐题原始数据在 `results/archiveii.json.gz` 与
-`results/taneda29.json`，里面每题带 10 个位置的 `q`、`slots`（含来源目录）、
-`fold_counts`、`wall_sec`，**所有表里的数字都能从这两个文件重算**。
+四个 benchmark 全部完成。§7 报告表见 `results/table_s7.md`，配对检验见
+`results/{archiveii,v1,v2,taneda29}_paired_{score,top10}.md`，逐题原始数据在
+`results/*.json`（ArchiveII 为 `.json.gz`）—— 每题带 10 个位置的 `q`、`slots`
+（含来源目录与所用变体）、`fold_counts`、`wall_sec`，**所有表里的数字都能从这些文件重算**。
 
-产物完整性由 `harness/artifact_sweep.py` 独立普查（不走评分流水线）：核对了 **1,627 个
+### Final Score 一览
+
+| 方法 | ArchiveII(1144) | Eterna100-V1(100) | Eterna100-V2(100) | Rfam-Taneda(27) |
+|---|---:|---:|---:|---:|
+| RNA-Design-LM (C, 自身 ranking) | **0.7142** | 0.4840 | 0.4842 | 0.7411 |
+| RNA-Design-LM (B, 重切) | 0.7133 | 0.4833 | 0.4839 | 0.7403 |
+| RNAinverse-pf | 0.6835 | **0.5217** | **0.5314** | **0.7494** |
+| SAMFEO | 0.6749 | 0.4749 | 0.4866 | 0.7364 |
+| SamplingDesign | 0.6283 | 0.4109 | 0.4189 | 0.5725 |
+| DesiRNA | 0.4148 | 0.2726 | 0.2804 | 0.4966 |
+| NEMO | 0.2506 | 0.1926 | 0.1805 | 0.2819 |
+
+⚠️ **V1 与 V2 有 81 道题是同一个靶标**（§2.3），两列不是独立结果，不要平均。
+
+### 🚨 第一名随 benchmark 翻转，而且两个方向都显著
+
+逐题配对（双侧精确二项 + Holm 校正，覆盖各表全部 21 次两两比较）：
+
+| benchmark | N | 谁更好 | 配对 | Holm 校正 p | 判读 |
+|---|---:|---|---:|---:|---|
+| ArchiveII | 1144 | **RNA-Design-LM** | 718 – 426 | 2.1e-17 | **显著** |
+| Eterna100-V1 | 100 | **RNAinverse-pf** | 72 – 28 | 1.4e-04 | **显著** |
+| Eterna100-V2 | 100 | **RNAinverse-pf** | 75 – 25 | 6.2e-06 | **显著** |
+| Rfam-Taneda | 27 | — | 17 – 10 | 1 | 分辨不出 |
+
+（上表取 `lm_rank` 与 `rnainverse` 的那一对；换成 `lm` 结论一致。）
+
+**所以"谁是第一名"取决于引哪个 benchmark，而且不是"差一点点"——
+两个相反方向都通过了 Holm 校正。** 只引一个 benchmark 就能得出任意一方胜出的结论，
+因此四个 benchmark 必须一起报。
+
+值得注意的是：LM 在 ArchiveII 上的候选数是四个 benchmark 里**最少**的
+（每题每次运行解码 1,000 条，V2 是 80,000、Taneda29 16,000、V1 8,000），
+却恰恰在 ArchiveII 上赢 —— 所以这个翻转**不是**候选数多寡能解释的。
+另一个必须同时读的因素见 §2.4：LM 的上游把这四个 benchmark 全部声明为自己的
+test set，而它约 6 GB 的训练数据未经审计。
+### 拆进程格子的敏感性（§2.2 推论 2 的直接证据）
+
+把权威批那 3 个拆进程格子换成单进程整块版（`--variant-priority plain,rerun,uniform,parts`）：
+
+| benchmark | 受影响方法 | 主口径 | uniform 口径 | 差 |
+|---|---|---:|---:|---:|
+| V1 | RNAinverse-pf | 0.5217 | 0.5217 | ±0.0000 |
+| V2 | RNAinverse-pf | 0.5314 | 0.5313 | **−0.0001** |
+
+其余六个方法两套口径完全一致（它们没有拆进程格子）。
+V1 那一格（`s4/c4`）与 V2 的 `s6/c4` 的单进程版在本次打分时尚未跑完，
+所以 V1 这一行的 ±0.0000 只反映"没有可换的"，不是"换了没变"；
+V2 的 −0.0001 是真换过的。两份产物都保留，不剔除任何一份。
+
+### 产物完整性
+
+由 `harness/artifact_sweep.py` 独立普查（不走评分流水线）：核对 **1,627 个
 `(method, bench, seed, chunk)`**，只剩 **1 个已知缺口**（§2.7-③ 那一格的 raw，见 §2.1）。
-七条 baseline 的 `空位` / `重复行` / `缺 p_target` **全部为 0**。
-
-### 完成状态
-
-| benchmark | 题数 | 状态 |
-|---|---|---|
-| ArchiveII | 1144 | ✅ 10 个位置齐全（seed 0..9，其中 1..9 为本批补跑，共 1035 个块） |
-| Rfam-Taneda(29) | 29（计分 27） | ✅ 齐全 |
-| Eterna100-V1 | 100 | ⏳ RNAinverse 的 seed8/9 chunk4 整块重跑中 |
-| Eterna100-V2 | 100 | ⏳ 同上 |
-
-V1/V2 之所以还没出：那两格原批撞了 8 小时时限，而按 §2.2，RNAinverse **只能整块
-重跑**、不能补块内缺题，所以必须等整块跑完。V1 的对应两块原批正常完成，用原始产物。
-
+七条 baseline 在四个 benchmark 上的 `空位` / `重复行` / `缺 p_target` / `未验证`
+**全部为 0**。同一格有多份产物时所选的变体逐格记在每个 json 的 `variant_choices` 里。
 ## 4. 环境
 
 | | 生成侧 | 验证侧 |
@@ -205,6 +320,8 @@ folding evaluator 和概率定义」这一条，**不需要为协议重算一遍
 ```bash
 # 1) 协议打分（单核，约 20 秒）
 python -I harness/topk_eval.py --bench archiveii --out results/archiveii.json
+python -I harness/topk_eval.py --bench v1 --out results/v1.json
+python -I harness/topk_eval.py --bench v2 --out results/v2.json
 python -I harness/topk_eval.py --bench taneda29 --exclude-ids 16,23 \
        --out results/taneda29.json
 
@@ -212,9 +329,14 @@ python -I harness/topk_eval.py --bench taneda29 --exclude-ids 16,23 \
 python -I harness/topk_paired.py --input results/archiveii.json --key score
 python -I harness/topk_paired.py --input results/archiveii.json --key top10
 
-# 3) §7 报告表
-python -I harness/topk_table.py --inputs results/archiveii.json results/taneda29.json \
-       --out results/table_s7.md
+# 2b) 拆进程格子的敏感性口径（§2.2 推论 2）。默认优先级是 plain,rerun,parts,uniform
+#     = 用该批实际产出的那一份；这里把 uniform 提到 parts 之前。
+python -I harness/topk_eval.py --bench v2 --variant-priority plain,rerun,uniform,parts \
+       --out results/v2_uniformarm.json
+
+# 3) §7 报告表（四个 benchmark 一起 —— 必须一起报，见 §3 的翻转）
+python -I harness/topk_table.py --inputs results/archiveii.json results/v1.json \
+       results/v2.json results/taneda29.json --out results/table_s7.md
 
 # 4) 产物完整性普查（独立于评分流水线）
 python -I harness/artifact_sweep.py

@@ -126,32 +126,90 @@ def load_bench(bench: str) -> dict:
     return out
 
 
-def _expand(paths: list) -> list:
-    """把目录展开成 seed<N>_chunk<M>[.verified].jsonl；文件原样返回（LM 的布局）。
+# 产物文件名的三种**变体后缀**，以及它们各自是什么：
+#   （无）      一次单进程整块运行 —— 正常形态
+#   _rerun     原块撞了时限、没留下 verified，后来重开一个 12 h 作业**整块**重跑的
+#   _uniform   原块当初是**拆进程**跑的，后来补的单进程整块版（口径对齐用）
+#   _pN        拆进程跑的那几段（7+3+7+3=20），**合起来**才是一个完整块
+#
+# 🚨 为什么必须显式选、不能靠 glob：旧实现用 glob 'seed*_chunk*.jsonl' 把这些
+#    后缀文件一并读进来，而 read_runs 是「后读覆盖先读」+ 文件名排序 →
+#    `seed8_chunk4.jsonl` 之后读到 `seed8_chunk4_rerun.jsonl` 就被 rerun 顶掉，
+#    `_p0.._p3` 之后读到 `_uniform` 就被 uniform 顶掉。**结果碰巧是对的，
+#    但那是排序的巧合，不是声明的策略** —— 换个后缀名（比如 _alt）就会反过来。
+#    而我 2026-12-04 把 glob 收紧成严格正则之后，这些文件**全部被漏掉**，
+#    那些格子会变成「没交答案」记 q=0，20 题 × 若干 seed 静默归零。
+#    所以这里改成：按**声明的优先级**选一个变体，并把每个有多份的格子报出来。
+VARIANT_RE = re.compile(
+    r"^seed(\d+)_chunk(\d+)(?:_(p\d+|uniform|rerun))?(\.verified)?\.jsonl$")
+# 默认优先级：用**该批实际产出的那一份**。拆进程的格子就用它的 _pN（那才是
+# 权威批当时真正跑的东西）；原块撞时限没产物的，只能用 _rerun。
+# 另一套口径（把 3 个拆进程格子换成单进程的 _uniform，使全库配方一致）用
+# --variant-priority plain,rerun,uniform,parts 跑，作为敏感性分析，两份都报。
+VARIANT_PRIORITY_DEFAULT = ("plain", "rerun", "parts", "uniform")
 
-    🚨 2026-12-04 踩的坑：原来用 glob 'seed*_chunk*.jsonl'，它**也匹配**
-       samfeo 子块加速留下的 seed7_chunk10_sub03.jsonl —— 49 个残留子块文件
-       被当成独立 run 读进来，与合并后的主产物撞了 244 个 (seed,id)
-       （报表上就是「重复行 244」）。这次内容恰好一致所以分数没变，但
-       read_runs 是「后读的覆盖先读的」，一旦残留子块是旧版本就会**静默污染分数**。
-       所以这里改成严格正则：只认 seed<数字>_chunk<数字>(.verified).jsonl。
+
+def _variant_key(suffix: str) -> str:
+    if suffix is None:
+        return "plain"
+    if suffix.startswith("p"):
+        return "parts"
+    return suffix
+
+
+def _expand(paths: list, priority=VARIANT_PRIORITY_DEFAULT, log=None) -> list:
+    """把目录展开成要读的文件列表；文件原样返回（LM 的布局）。
+
+    对每个 (seed, chunk)，在现存的变体里按 `priority` 选**一个**；
+    parts 是复合变体（若干 _pN 一起算一份）。有多份的格子记进 `log`。
     """
-    pat = re.compile(r"^seed\d+_chunk\d+(\.verified)?\.jsonl$")
     out = []
     for p in paths:
-        if os.path.isdir(p):
-            for f in sorted(os.listdir(p)):
-                if pat.match(f):
-                    out.append(os.path.join(p, f))
-        elif os.path.isfile(p):
+        if os.path.isfile(p):
             out.append(p)
             v = p[:-6] + ".verified.jsonl" if p.endswith(".jsonl") else ""
             if v and os.path.isfile(v):
                 out.append(v)
+            continue
+        if not os.path.isdir(p):
+            continue
+        # cell -> variant -> [文件]
+        cells: dict = {}
+        for fn in sorted(os.listdir(p)):
+            m = VARIANT_RE.match(fn)
+            if not m:
+                continue
+            cell = (int(m.group(1)), int(m.group(2)))
+            cells.setdefault(cell, {}).setdefault(
+                _variant_key(m.group(3)), []).append(os.path.join(p, fn))
+        for cell in sorted(cells):
+            avail = cells[cell]
+            # 🚨 只看「文件在不在」是不够的：撞了时限的原块只留下半截 .jsonl、
+            #    **没有 .verified.jsonl**，而 _rerun 恰恰是为它准备的跑完版。
+            #    2026-12-04 实测后果：v2 的 rnainverse s8/s9 chunk4 选了那个原块 →
+            #    未验证 33 条、空位 7 个，Score 0.5298 是错的（好在新加的
+            #    「未验证/仅raw」计数把它暴露了，没有静默通过）。
+            #    所以「可用」的定义是：该变体至少有一个 .verified.jsonl。
+            usable = {v: any(f.endswith(".verified.jsonl") for f in fs)
+                      for v, fs in avail.items()}
+            pick = next((v for v in priority if avail.get(v) and usable[v]), None)
+            if pick is None:                      # 没有任何变体是可用的
+                pick = next((v for v in priority if v in avail), None)
+            if pick is None:                      # 只有没列进优先级的变体
+                pick = sorted(avail)[0]
+            out += sorted(avail[pick])
+            if len(avail) > 1 and log is not None:
+                log.append({
+                    "run_dir": os.path.basename(p),
+                    "seed": cell[0], "chunk": cell[1],
+                    "available": sorted(avail), "used": pick,
+                    "usable": {v: usable[v] for v in sorted(avail)},
+                    "n_files_used": len(avail[pick]),
+                })
     return out
 
 
-def read_runs(run_dirs: list):
+def read_runs(run_dirs: list, priority=VARIANT_PRIORITY_DEFAULT):
     """读若干 run 目录。返回 ({(seed,id): rec}, dups, anomalies)。
 
     rec 合并 raw 与 verified 的字段：raw 里有 wall_sec / fold_counts / stop_reason /
@@ -169,7 +227,8 @@ def read_runs(run_dirs: list):
     """
     raw, ver = {}, {}
     dups = []
-    files = _expand(run_dirs)
+    vlog: list = []
+    files = _expand(run_dirs, priority, vlog)
     for f in files:
         is_ver = f.endswith(".verified.jsonl")
         tgt = ver if is_ver else raw
@@ -219,6 +278,8 @@ def read_runs(run_dirs: list):
         "raw_only": [list(k) for k in raw_only[:20]],
         "n_verified_only": len(ver_only),
         "verified_only": [list(k) for k in ver_only[:20]],
+        "variant_priority": list(priority),
+        "variant_choices": vlog,
     }
     return merged, dups, anomalies
 
@@ -263,6 +324,7 @@ def score_from_q(q: list) -> dict:
 
 # --------------------------------------------------------------------------- #
 def eval_method(method: str, bench: str, bench_rows: dict, seed_order: list,
+                variant_priority=VARIANT_PRIORITY_DEFAULT,
                 run_dir_override: str = "") -> dict:
     if run_dir_override:
         rds = [run_dir_override]
@@ -278,7 +340,7 @@ def eval_method(method: str, bench: str, bench_rows: dict, seed_order: list,
     if not present:
         return {"method": method, "bench": bench, "status": "missing_run_dir",
                 "run_dir": [os.path.basename(d) for d in rds]}
-    runs, dups, anom = read_runs(present)
+    runs, dups, anom = read_runs(present, variant_priority)
 
     per_target = []
     n_unverified = 0
@@ -428,6 +490,9 @@ def eval_method(method: str, bench: str, bench_rows: dict, seed_order: list,
         # 不再当空位记 0。n_verified_only > 0 说明产物被删过，必须在报告里交代。
         "n_verified_only": anom["n_verified_only"], "verified_only": anom["verified_only"],
         "n_raw_only": anom["n_raw_only"], "raw_only": anom["raw_only"],
+        # 同一格有多份产物时选了哪一份：必须逐格可查，不能靠文件名排序的巧合
+        "variant_priority": anom["variant_priority"],
+        "variant_choices": anom["variant_choices"],
         "per_target": per_target,
     }
     return out
@@ -487,6 +552,13 @@ def main() -> int:
                          "⚠️ 不要改用 data/taneda/taneda27.jsonl —— 那个文件把题号"
                          "重编成 1..27，拿它去索引 taneda29 的产物会从 id=16 起"
                          "整体错位配题。")
+    ap.add_argument("--variant-priority", default=",".join(VARIANT_PRIORITY_DEFAULT),
+                    help="同一个 (seed,chunk) 有多份产物时的选取优先级，逗号分隔。"
+                         "plain=单进程整块正常产物；rerun=撞时限后整块重跑；"
+                         "parts=当初拆进程跑的 _pN（合起来算一份）；"
+                         "uniform=为拆进程格子补的单进程整块版。"
+                         "默认 plain,rerun,parts,uniform=用该批实际产出的那一份；"
+                         "敏感性分析用 plain,rerun,uniform,parts。")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
@@ -516,7 +588,8 @@ def main() -> int:
         if not m:
             continue
         print(f"[topk] {m} × {a.bench} ...", flush=True)
-        r = eval_method(m, a.bench, rows, seed_order)
+        r = eval_method(m, a.bench, rows, seed_order,
+                        tuple(a.variant_priority.split(",")))
         if r.get("status") == "ok":
             r["wave_consistency"] = wave_consistency(r)
         res["methods"][m] = r
@@ -528,6 +601,10 @@ def main() -> int:
               f"  空位 {r['empty_slots_total']}  未验证 {r['n_unverified_rows']}"
               f"  缺p {r['n_missing_p_target']}  重复行 {r['n_duplicate_rows']}"
               f"  仅verified {r.get('n_verified_only', 0)}  仅raw {r.get('n_raw_only', 0)}")
+        for vc in r.get("variant_choices", []):
+            print(f"    变体选择 {vc['run_dir']} s{vc['seed']}/c{vc['chunk']}："
+                  f"有 {vc['available']}（可用性 {vc.get('usable', {})}）→ 用 {vc['used']}"
+                  f"（{vc['n_files_used']} 个文件）")
         wc = r["wave_consistency"]
         def _f(x, nd=4):
             return "—" if x is None else f"{x:.{nd}f}"
