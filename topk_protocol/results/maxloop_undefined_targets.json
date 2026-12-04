@@ -1,0 +1,20 @@
+{
+ "v2": [],
+ "v1": [],
+ "taneda29": [
+  {
+   "id": 16,
+   "length": 129,
+   "n_bad_loops": 1,
+   "max_n1_n2": 83
+  },
+  {
+   "id": 23,
+   "length": 451,
+   "n_bad_loops": 1,
+   "max_n1_n2": 67
+  }
+ ],
+ "taneda27": [],
+ "archiveii": []
+}
