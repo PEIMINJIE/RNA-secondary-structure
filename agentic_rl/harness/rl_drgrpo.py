@@ -117,15 +117,23 @@ def episode_reward(e, args, md, counter) -> dict:
                 seq = s
         cands.append(seq)
 
-    # 初始势能按 p_min 起算；之后**没有新候选的轮次继承上一轮**。
-    # 🚨 不能让没提候选的轮次掉回 p_min：那一轮（比如只调了 pair_table）
-    #    并没有把设计改坏，掉回底线会给它一个巨大的负奖励，
-    #    等于教模型「不要用免费的诊断工具」—— 正好和我们要证明的事相反。
+    # 势能零点：脚手架自己的势能（新口径）或 p_min（旧口径）。
+    # 🚨 **必须先算出零点，再用它当「上一轮」的初值**。
+    #    没有新候选的轮次要继承上一轮；而第 0 轮如果也没有候选（比如只调了
+    #    免费的 pair_table），它继承的就是这个零点。
+    #    第一版把这种情况写成回落到 LOG_P_MIN —— 在旧口径下恰好等于零点所以无害，
+    #    但在新口径下会变成 d_lp = log(1e-20) − log p_seed，一个巨大的负奖励，
+    #    等于教模型「不要用免费的诊断工具」。方向和早先那个坑相反，根因相同。
+    if args.baseline_potential == "seed" and getattr(e, "seed", None):
+        base_lp, base_nd = _seed_potential(e.target, e.seed, md, counter)
+    else:
+        base_lp, base_nd = LOG_P_MIN, 1.0
+
     logp, ned = [], []
     for s in cands:
         if s is None:
-            logp.append(logp[-1] if logp else LOG_P_MIN)
-            ned.append(ned[-1] if ned else 1.0)
+            logp.append(logp[-1] if logp else base_lp)
+            ned.append(ned[-1] if ned else base_nd)
             continue
         fc = RNA.fold_compound(s, md)
         fc.pf()
@@ -139,18 +147,25 @@ def episode_reward(e, args, md, counter) -> dict:
 
     w = args.logp_weight
     r_turns = []
-    if args.baseline_potential == "seed" and getattr(e, "seed", None):
-        prev_lp, prev_nd = _seed_potential(e.target, e.seed, md, counter)
-    else:
-        prev_lp, prev_nd = LOG_P_MIN, 1.0
-    base_lp = prev_lp
+    prev_lp, prev_nd = base_lp, base_nd
     for lp, nd in zip(logp, ned):
         d_lp = min(lp, 0.0) - min(prev_lp, 0.0)
         d_nd = -(nd - prev_nd) * args.ned_scale
         r_turns.append(w * d_lp + (1.0 - w) * d_nd)
         prev_lp, prev_nd = lp, nd
 
-    R = sum(r_turns)
+    # 🚨 §6.4 的第二个退化最优：**不作为**。
+    #    一轮都不给候选 → logp 全程停在零点 → Σd_lp = 0 → R = 0 − λ·0 − β·0 = 0。
+    #    而失败的尝试（长度不对的序列喂给工具）要吃 β·n_malformed < 0。
+    #    于是「什么都不交」稳拿 0 分、优于探索。
+    #    实测（作业 54181105，scaffold=pairs）：10 步内 charged=0.00、
+    #    24 条 eval 里只有 1 条给出候选、logp 精确停在 log(1e-20) 的地板。
+    #    这正是 §6.4 在 λ 扫描那段担心过的「策略学会不作为」，
+    #    但根因不是 λ 的大小 —— 是零点让不作为恰好等于 0。
+    #    修法：对**没给出任何候选的轮次**收一笔固定代价，让不作为严格劣于
+    #    任何合法尝试。idle_cost=0 可复现本次塌缩。
+    n_idle = sum(1 for c in cands if c is None)
+    R = sum(r_turns) - args.idle_cost * n_idle
     solved = e.solved_at is not None
     if solved:
         R += args.alpha_mfe
@@ -166,7 +181,7 @@ def episode_reward(e, args, md, counter) -> dict:
     return {"R": R, "r_turns": r_turns, "logp": logp, "ned": ned,
             "solved": solved, "charged": e.sess.charged,
             "n_malformed": e.sess.n_malformed,
-            "baseline_logp": base_lp,
+            "baseline_logp": base_lp, "n_idle": n_idle,
             "final_logp": (logp[-1] if logp else LOG_P_MIN)}
 
 
@@ -250,7 +265,7 @@ def main() -> int:
     ap.add_argument("--min-len", type=int, default=30)
     ap.add_argument("--max-struct-len", type=int, default=90)
     ap.add_argument("--rollout-batch", type=int, default=8)
-    ap.add_argument("--scaffold", default="seed", choices=["none", "seed"],
+    ap.add_argument("--scaffold", default="seed", choices=["none", "pairs", "seed"],
                     help="默认 seed。实测（作业 54160182）scaffold=none 时模型产出 "
                          "0 条配对合法的序列 → 组内 reward 全同 → Dynamic Sampling "
                          "把每个组都丢掉，RL 没有信号。")
@@ -273,7 +288,16 @@ def main() -> int:
     ap.add_argument("--baseline-potential", default="seed", choices=["pmin", "seed"],
                     help="telescoping 的势能零点。seed（默认）= 脚手架自己的势能，"
                          "抄脚手架得 0 分；pmin = log(1e-20)，实测会导致策略塌缩成"
-                         "复述脚手架（作业 54169441：末期 24/24 逐字节抄、墙钟 38s→4.7s）。")
+                         "复述脚手架（作业 54169441：末期 24/24 逐字节抄、墙钟 38s→4.7s）。"
+                         "⚠️ scaffold=pairs/none 时 prompt 里没有序列、也就没有脚手架势能，"
+                         "本项自动退回 pmin —— 于是 R 的零点不同，**不同 scaffold 之间的 R "
+                         "不可直接比较**。eval 行里打印的「基线 logp」就是当前零点，看那个。")
+    ap.add_argument("--idle-cost", type=float, default=0.25,
+                    help="对「这一轮没给出任何候选序列」收的固定代价。"
+                         "0 = 复现 2026-12-04 的「不作为」塌缩（作业 54181105："
+                         "10 步内 charged=0、24 条 eval 只有 1 条给候选、logp 停在地板）。"
+                         "默认 0.25：比 β·1=0.5 的单次非法惩罚小，所以"
+                         "「试一下但写错」仍优于「不试」，而「不试」严格劣于「写对」。")
     ap.add_argument("--logp-weight", type=float, default=1.0)
     ap.add_argument("--ned-scale", type=float, default=10.0)
     # --- 优化
@@ -379,8 +403,14 @@ def main() -> int:
                                 for c in T.parse_tool_calls(m_["content"])]
             e.truncated = any(len(t["gen_ids"]) >= a.max_new_tokens for t in e.trace)
         rs = [episode_reward(e, a, md, counter) for e in eps]
-        # 是不是在抄 prompt 里给它的 seed —— 这条必须跟着一起报
-        echo = sum(1 for e in eps if e.first_seq and e.seed and e.first_seq == e.seed)
+        # 是不是在抄 prompt 里给它的 seed —— 这条必须跟着一起报。
+        # 🚨 scaffold=pairs/none 时 prompt 里没有序列，e.seed 是 None，
+        #    这个计数**在构造上恒为 0** —— 必须报成 n/a 而不是 0/N，
+        #    否则「抄seed=0/4」会被误读成「它不抄了」（那是个好消息的形状），
+        #    而真相是这个指标在该条件下无定义。
+        has_seed = any(getattr(e, "seed", None) for e in eps)
+        echo = (sum(1 for e in eps if e.first_seq and e.seed and e.first_seq == e.seed)
+                if has_seed else None)
         have = sum(1 for e in eps if e.first_seq)
         row = {"eval_at": tag, "n": len(eps),
                "R_mean": sum(x["R"] for x in rs) / len(rs),
@@ -390,6 +420,8 @@ def main() -> int:
                "charged_mean": sum(x["charged"] for x in rs) / len(rs),
                "echo_seed": echo, "n_first_seq": have,
                "baseline_potential": a.baseline_potential,
+               "idle_cost": a.idle_cost,
+               "idle_turns_mean": sum(x["n_idle"] for x in rs) / len(rs),
                "baseline_logp_mean": sum(x["baseline_logp"] for x in rs) / len(rs),
                "final_logp_mean": sum(x["final_logp"] for x in rs) / len(rs)}
         logf.write(json.dumps({"eval": row}) + "\n")
@@ -397,7 +429,9 @@ def main() -> int:
         print(f"[eval@{tag}] 固定 {row['n']} 条: R={row['R_mean']:+8.3f} "
               f"[{row['R_min']:+.2f},{row['R_max']:+.2f}]  solved={row['solved']}  "
               f"malformed={row['malformed_mean']:.2f}  "
-              f"抄seed={echo}/{have}  logp={row['final_logp_mean']:+.2f}"
+              f"抄seed={(str(echo) + '/' + str(have)) if echo is not None else 'n/a(无脚手架序列)'}"
+              f"  给出候选={have}/{row['n']}  空转轮={row['idle_turns_mean']:.2f}"
+              f"  logp={row['final_logp_mean']:+.2f}"
               f"（基线 logp={row['baseline_logp_mean']:+.2f}，口径="
               f"{a.baseline_potential}；baseline=seed 时 R>0 才算超过脚手架）")
         return row

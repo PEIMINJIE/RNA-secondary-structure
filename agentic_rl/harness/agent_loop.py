@@ -78,7 +78,24 @@ class Episode:
         pt = T.pairs_of(self.target)
         body = (f"<struct> {T.spaced(self.target)} </struct>\n"
                 f"length {len(self.target)}, {len(pt)} base pairs.\n")
-        if scaffold == "seed":
+        if scaffold == "pairs":
+            # 🚨 中间条件：给**免费**的配对表和明确的长度要求，但**不给序列**。
+            #    为什么需要它：scaffold=seed 下「复述那条序列」是吸收态
+            #    （2026-12-04 实测：原版 GRPO 10 步内收敛到 R 精确 0、24/24 逐字节抄、
+            #    不再调工具）。而 scaffold=none 又太弱（模型产出 0 条配对合法的序列）。
+            #    这一档严格多于 none、严格少于 seed：prompt 里**没有可抄的序列**，
+            #    但「哪些位置必须互补」是直接给的（T1 的价格本来就是 0）。
+            body += (
+                "pairs  " + " ".join(f"({a},{b})" for a, b in pt) + "\n"
+                + "unpaired  " + " ".join(
+                    str(i) for i, c in enumerate(self.target, 1) if c == ".") + "\n"
+                f"Write a sequence of exactly {len(self.target)} letters. For every pair "
+                f"(i,j) above, position i and position j must be complementary "
+                f"(G-C, C-G, A-U, U-A, G-U or U-G). Write it space-separated so it lines "
+                f"up with the structure above."
+            )
+            self.seed = None
+        elif scaffold == "seed":
             # 两样东西都是 cost 0：配对列表（T1 的价格就是 0）和按互补规则造的起始序列。
             # 所以给出来不改变「折叠预算」这条主轴的任何口径。
             seed = T.seed_sequence(self.target)

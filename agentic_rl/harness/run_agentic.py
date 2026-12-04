@@ -67,7 +67,7 @@ def main() -> int:
     ap.add_argument("--greedy", action="store_true")
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--no-cache", action="store_true")
-    ap.add_argument("--scaffold", default="none", choices=["none", "seed"],
+    ap.add_argument("--scaffold", default="none", choices=["none", "pairs", "seed"],
                     help="seed = 开场就给「长度正好 + 配对全互补」的起始序列和配对表"
                          "（两者 cost 都是 0）。实测零样本写不出长度正好的序列，"
                          "没有它 RL 的 step-0 没有信号。必须和 none 做对照。")
