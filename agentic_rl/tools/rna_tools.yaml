@@ -1,0 +1,76 @@
+# 工具注册表（handoff §6.3 / §0 产出物 #4）。
+#
+# 这份 YAML 是给 verl 的 `multi_turn.tool_config_path` 用的。
+# ⚠️ verl 本机**没有装**（见 reports/agentic_rl_20261204.md §2），所以当前
+# 实际跑的是 harness/rna_tools.py + harness/agent_loop.py 这条自写路径；
+# 两边的工具名、参数名、价格必须逐字一致，否则换到 verl 之后成本口径会变。
+# 单一事实源是 harness/rna_tools.py 里的 COST 字典 —— 改价只改那里，再同步这里。
+#
+# 价格单位：mfe-等效（同长度下一次 mfe() 调用的成本）。实测基准 L=100 时 7,179 µs。
+
+tools:
+  - name: pair_table
+    cost_mfe_equiv: 0.0
+    impl: "RNA.ptable(structure)"
+    params:
+      structure: {type: string, required: true, desc: "点括号字符串，不带空格"}
+    returns: "length / n_pairs / n_unpaired + 配对列表"
+    why: "对靶标调 → 知道哪些位置必须互补；对折出来的结构调 → 两个配对列表一比就是答案"
+
+  - name: energy_of
+    cost_mfe_equiv: 0.007          # 每条候选序列
+    impl: "fold_compound(seq).eval_structure(structure)"
+    params:
+      sequences: {type: string, required: true, desc: "ACGU，可一行一条传多条"}
+      structure: {type: string, required: false, desc: "缺省 = 靶标"}
+    returns: "按 ΔG 升序的候选表"
+    why: "不搜索，所以比 fold 便宜 140 倍。ΔG 预筛实测中位省 3.6 倍折叠（§9.3）"
+
+  - name: energy_breakdown
+    cost_mfe_equiv: 0.007
+    impl: "fold_compound(seq).eval_structure_verbose(structure, file)"
+    params:
+      sequence: {type: string, required: true}
+      structure: {type: string, required: false}
+    returns: "总能量 + 逐个环的明细（0.01 kcal/mol 单位）"
+    why: "定位是哪个发夹/堆叠/内环在亏能量"
+
+  - name: fold
+    cost_mfe_equiv: 1.0
+    impl: "fold_compound(seq).mfe()"
+    params:
+      sequence: {type: string, required: true}
+    returns: "MFE 结构 / 能量 / bpd / 哪些靶标配对没形成；bpd=0 时报 SOLVED"
+    why: "唯一能判「真的解出来了」的工具，也是最贵的"
+
+  - name: ensemble
+    cost_mfe_equiv: 0.854
+    impl: "md.compute_bpp=0; fold_compound(seq, md).pf()"
+    params:
+      sequence: {type: string, required: true}
+      structure: {type: string, required: false}
+    returns: "集合自由能 / p(structure|sequence) / NED"
+    free_riders:                   # 共用同一个 DP 矩阵，**不另计费**
+      - "pr_structure(y)  → p(y|x)"
+      - "ensemble_defect(y) → NED ∈ [0,1]"
+    why: "p 是要最大化的量；p 下溢时 NED 还有区分度（§6.4 早期阶段用它）"
+
+accounting:
+  unit: mfe_equivalent
+  basis: call_count           # 🚨 只数调用，不看墙钟
+  never_use_wallclock: >
+    RNAinverse 那次把预算算成 estimated()=elapsed/per_call，结果重启次数不可复现
+    （见 release/extra/README_topk_protocol.md §2.2）。这里不许重犯。
+  cache: on                   # 同一条序列重复出现免费
+  cache_disclosure: >
+    缓存会压低计数。§6.5⑤③ 明确说这是合法优势，但必须在 spec 里写明，
+    所以同时报 calls_charged（计费）与 calls_requested（模型实际发起）。
+  reward_folds_excluded: >
+    环境侧为算 reward 自己做的折叠不计入 episode 的 mfe_equiv_charged。
+    公布的「同等折叠预算」主轴只算策略自己的花费。
+
+decoding:
+  constrained: false          # §6.3：自由解码 + 事后过滤
+  why: >
+    非法样本是免费筛掉的（检查互补 O(L)，不折叠），所以在折叠次数这条主轴上代价为零；
+    而自由解码比约束解码弱，赢了就只能是反馈流在起作用 —— 归因更保守。

@@ -1,0 +1,146 @@
+[
+  {
+    "label": "benchmark: v2",
+    "hit": 13,
+    "n": 100,
+    "by_source": {
+      "-": [
+        13,
+        100
+      ]
+    },
+    "n_p_gt_1": 0
+  },
+  {
+    "label": "benchmark: v1",
+    "hit": 13,
+    "n": 100,
+    "by_source": {
+      "-": [
+        13,
+        100
+      ]
+    },
+    "n_p_gt_1": 0
+  },
+  {
+    "label": "benchmark: taneda29",
+    "hit": 12,
+    "n": 28,
+    "by_source": {
+      "-": [
+        12,
+        28
+      ]
+    },
+    "n_p_gt_1": 1
+  },
+  {
+    "label": "benchmark: taneda27",
+    "hit": 12,
+    "n": 27,
+    "by_source": {
+      "-": [
+        12,
+        27
+      ]
+    },
+    "n_p_gt_1": 0
+  },
+  {
+    "label": "benchmark: archiveii",
+    "hit": 228,
+    "n": 1144,
+    "by_source": {
+      "-": [
+        228,
+        1144
+      ]
+    },
+    "n_p_gt_1": 0
+  },
+  {
+    "label": "RL 池 train（前 800 条）",
+    "hit": 331,
+    "n": 800,
+    "by_source": {
+      "uniform_random": [
+        315,
+        565
+      ],
+      "synthetic_grammar": [
+        16,
+        235
+      ]
+    },
+    "n_p_gt_1": 0
+  },
+  {
+    "label": "RL 池 dev（前 800 条）",
+    "hit": 115,
+    "n": 256,
+    "by_source": {
+      "uniform_random": [
+        110,
+        179
+      ],
+      "synthetic_grammar": [
+        5,
+        77
+      ]
+    },
+    "n_p_gt_1": 0
+  },
+  {
+    "label": "intersection 2B + seed",
+    "echo_seed": 12,
+    "n_first": 16,
+    "hit_echo": 8,
+    "hit_any": 8,
+    "model_solved": [
+      0,
+      10,
+      23,
+      24,
+      25,
+      34
+    ],
+    "model_only": [],
+    "seed_only": [
+      11,
+      15,
+      28,
+      36,
+      42,
+      43,
+      48,
+      57
+    ]
+  },
+  {
+    "label": "intersection 9B + seed",
+    "echo_seed": 36,
+    "n_first": 38,
+    "hit_echo": 23,
+    "hit_any": 23,
+    "model_solved": [
+      0,
+      11,
+      15,
+      23,
+      24,
+      28,
+      36,
+      43
+    ],
+    "model_only": [],
+    "seed_only": [
+      10,
+      25,
+      34,
+      42,
+      48,
+      57
+    ]
+  }
+]

@@ -1,0 +1,108 @@
+{
+  "model": "models/QW3.5-2B",
+  "n_tools": 5,
+  "prefix_tool": {
+    "link_ok": true,
+    "chain_ok": true,
+    "ok": true,
+    "rows": [
+      {
+        "assistant_at": 2,
+        "link_ok": true,
+        "chain_ok": true,
+        "pre": 1079,
+        "inc": 1124,
+        "prev_inc": null,
+        "assistant_span": 45
+      },
+      {
+        "assistant_at": 4,
+        "link_ok": true,
+        "chain_ok": true,
+        "pre": 1165,
+        "inc": 1210,
+        "prev_inc": 1124,
+        "assistant_span": 45
+      },
+      {
+        "assistant_at": 6,
+        "link_ok": true,
+        "chain_ok": true,
+        "pre": 1251,
+        "inc": 1296,
+        "prev_inc": 1210,
+        "assistant_span": 45
+      },
+      {
+        "assistant_at": 8,
+        "link_ok": true,
+        "chain_ok": true,
+        "pre": 1337,
+        "inc": 1382,
+        "prev_inc": 1296,
+        "assistant_span": 45
+      }
+    ]
+  },
+  "prefix_user": {
+    "link_ok": true,
+    "chain_ok": false,
+    "ok": false,
+    "rows": [
+      {
+        "assistant_at": 2,
+        "link_ok": true,
+        "chain_ok": true,
+        "pre": 1079,
+        "inc": 1124,
+        "prev_inc": null,
+        "assistant_span": 45
+      },
+      {
+        "assistant_at": 4,
+        "link_ok": true,
+        "chain_ok": false,
+        "pre": 1157,
+        "inc": 1202,
+        "prev_inc": 1124,
+        "assistant_span": 45
+      },
+      {
+        "assistant_at": 6,
+        "link_ok": true,
+        "chain_ok": false,
+        "pre": 1235,
+        "inc": 1280,
+        "prev_inc": 1202,
+        "assistant_span": 45
+      },
+      {
+        "assistant_at": 8,
+        "link_ok": true,
+        "chain_ok": false,
+        "pre": 1313,
+        "inc": 1358,
+        "prev_inc": 1280,
+        "assistant_span": 45
+      }
+    ]
+  },
+  "tool_call_occurrences": {
+    "content_only": 1,
+    "content_plus_field": 2
+  },
+  "gen_prompt_tail": "|im_start|>assistant\n<think>\n\n</think>\n\n",
+  "thinking_off_by_default": true,
+  "tools_block_present": true,
+  "tool_names_in_prompt": [
+    "pair_table",
+    "energy_of",
+    "energy_breakdown",
+    "fold",
+    "ensemble"
+  ],
+  "prompt_tokens_with_tools": 1079,
+  "prompt_tokens_no_tools": 176,
+  "spaced_target_tokens": 30,
+  "spaced_one_per_char": true
+}
