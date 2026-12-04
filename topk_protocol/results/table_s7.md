@@ -16,14 +16,29 @@
 | RNAinverse-pf | B | 0.6822 | 0.6838 | 0.6865 | **0.6835** | 0.3137 | 0.0093 | 0 | 9.99 | 0.405 | 28,500 | lower bound c internal inv | 145.9 |
 | SAMFEO | B | 0.6745 | 0.6745 | 0.6763 | **0.6749** | 0.3068 | 0.0091 | 0 | 10.00 | 0.342 | 98,060 | exact monkeypatch | 276.1 |
 | SamplingDesign | B | 0.6299 | 0.6271 | 0.6260 | **0.6283** | 0.3387 | 0.0100 | 0 | 10.00 | 0.413 | 101,800 | instrumented steps x (samp,structural steps x samples | 60.7 |
-| DesiRNA | B | 0.4153 | 0.4119 | 0.4182 | **0.4148** | 0.3058 | 0.0090 | 0 | 9.98 | 0.280 | 800 | exact monkeypatch multipro,unknown | 104.2 |
+| DesiRNA | B | 0.4153 | 0.4119 | 0.4182 | **0.4148** | 0.3058 | 0.0090 | 0 | 9.98 | 0.280 | 10,340 | exact monkeypatch multipro,unknown | 104.2 |
 | NEMO | B | 0.2461 | 0.2546 | 0.2559 | **0.2506** | 0.1994 | 0.0059 | 0 | 9.87 | 0.497 | 531 | exact cpp counter | 20.4 |
 
 多样性 = 10 个位置两两平均 Hamming 距离 / 长度（重复位算 0，空位算 1）。协议 §7 没给多样性的定义，另一个口径（只在去重后的序列之间两两平均）在 json 的 `diversity` 字段里。
 
 
-折叠预算列 = 各方法自报的决策折叠数 `fold_budget_used` 的每题中位数（10 次运行合计）。**必须连「计数方式」一起看**：`exact_*` 是精确计数；`lower_bound_c_internal_invisible` 表示折叠发生在 C 内部、Python 计数器数不到，报的是下界；`structural_*` 是结构性恒等式而非插桩。（先前这一列用的是 `fold_counts`，会把 RNAinverse 报成 0 次折叠 —— 已改。）
+折叠预算列 = 各方法自报的决策折叠数的每题中位数（10 次运行合计）。**必须连「计数方式」一起看**：`exact_*` 是精确计数；`lower_bound_c_internal_invisible` 表示折叠发生在 C 内部、Python 计数器数不到，报的是下界；`structural_*` 是结构性恒等式而非插桩。（更早一版这一列用的是 `fold_counts`，会把 RNAinverse 报成 0 次折叠 —— 已改。）
 原来的 `mfe/pf/subopt` 三类明细仍在 json 的 `fold_calls_median_per_target` 里。空位 = 该 seed 没有吐出序列的输出位置数（按 q=0 计入，协议未规定，这里取「没提交就是 0 分」的字面读法）。
+
+
+> 🚨 **2026-12-04 更正：DesiRNA 这一列此前是错的。**
+>
+> 原先统一读 `fold_budget_used`（每进程计数器 dump 的合并）。对 DesiRNA 这个多进程方法，它在**全部 3,208 条记录上恒等于 80**（`r(长度)=0.000`，连「跑满步数、没解出」的那些也是 80）—— 因为它用 `-R 10` 开 10 个 replica worker，每个 worker 每轮只折约 1.35 次、达不到落盘阈值，dump 文件根本没产生（`n_counting_processes=2` 而非 10）。于是四个 benchmark 都报成 800（= 10 × 80）。
+>
+> 现在改为**优先读共享计数器** `fold_budget_shared`，每个方法实际用了哪个字段记在 json 的 `fold_budget_field` 里。只有 DesiRNA 带这个字段，所以这一改**不影响其它方法的任何数字**，也不影响任何 Score。
+>
+> 更正幅度（原值 → 更正值）：Eterna100-V1 **800 → 86,280**（108×）、V2 **800 → 86,280**（108×）、ArchiveII **800 → 10,340**（12.9×）、Rfam-Taneda **800 → 1,380**（1.7×）。四个值都经一份**不走 `topk_eval.py`** 的独立脚本按同一列定义重算核对、逐位一致（`harness/desirna_budget_verify.py`）。
+>
+> **这个更正让 DesiRNA 的评价变差、不是变好**：在 V1/V2 上它实际花掉 86,280 次折叠（SAMFEO 98,060、SamplingDesign 100,400 同量级），Score 却是四个非 NEMO 方法里最低的。原来那个 800 把它呈现成「用约 1/120 的预算拿到同级分数」，会导致完全相反的方法效率判断。
+>
+> 真实画像：**解出就停**（`shared` 中位 60），**没解出的全部恰好停在 9,580**（撞预算闸，取值唯一）—— 说明「同等折叠预算」这条主轴在它身上是落实了的。
+>
+> ⚠️ **ArchiveII 的 10,340 是下界**：它有 44 格（44/11,440 = 0.38%）的 raw 产物丢了、只剩 `.verified.jsonl`，而 verified 记录**不带任何预算字段**（只有 `budget` 上限），这些格按 0 计入。V1/V2/Taneda 的 `n_verified_only` 都是 0，是精确值。
 
 ### 有 ranking 能多拿多少（诊断，不是协议分）
 
@@ -61,14 +76,29 @@
 | RNA-Design-LM (B,重切) | B | 0.4913 | 0.4758 | 0.4746 | **0.4833** | 0.3749 | 0.0375 | 0 | 9.74 | 0.282 | 20 | exact bestofN selection | — |
 | SAMFEO | B | 0.4767 | 0.4710 | 0.4759 | **0.4749** | 0.3542 | 0.0354 | 0 | 9.98 | 0.366 | 98,060 | exact monkeypatch | 116.7 |
 | SamplingDesign | B | 0.4103 | 0.4110 | 0.4119 | **0.4109** | 0.4005 | 0.0401 | 0 | 9.56 | 0.386 | 100,400 | instrumented steps x (samp,structural steps x samples | 10.8 |
-| DesiRNA | B | 0.2824 | 0.2633 | 0.2621 | **0.2726** | 0.3382 | 0.0338 | 0 | 9.79 | 0.272 | 800 | exact monkeypatch multipro | 23.0 |
+| DesiRNA | B | 0.2824 | 0.2633 | 0.2621 | **0.2726** | 0.3382 | 0.0338 | 0 | 9.79 | 0.272 | 86,280 | exact monkeypatch multipro | 23.0 |
 | NEMO | B | 0.1990 | 0.1899 | 0.1808 | **0.1926** | 0.2520 | 0.0252 | 0 | 7.91 | 0.426 | 4,221 | exact cpp counter | 24.6 |
 
 多样性 = 10 个位置两两平均 Hamming 距离 / 长度（重复位算 0，空位算 1）。协议 §7 没给多样性的定义，另一个口径（只在去重后的序列之间两两平均）在 json 的 `diversity` 字段里。
 
 
-折叠预算列 = 各方法自报的决策折叠数 `fold_budget_used` 的每题中位数（10 次运行合计）。**必须连「计数方式」一起看**：`exact_*` 是精确计数；`lower_bound_c_internal_invisible` 表示折叠发生在 C 内部、Python 计数器数不到，报的是下界；`structural_*` 是结构性恒等式而非插桩。（先前这一列用的是 `fold_counts`，会把 RNAinverse 报成 0 次折叠 —— 已改。）
+折叠预算列 = 各方法自报的决策折叠数的每题中位数（10 次运行合计）。**必须连「计数方式」一起看**：`exact_*` 是精确计数；`lower_bound_c_internal_invisible` 表示折叠发生在 C 内部、Python 计数器数不到，报的是下界；`structural_*` 是结构性恒等式而非插桩。（更早一版这一列用的是 `fold_counts`，会把 RNAinverse 报成 0 次折叠 —— 已改。）
 原来的 `mfe/pf/subopt` 三类明细仍在 json 的 `fold_calls_median_per_target` 里。空位 = 该 seed 没有吐出序列的输出位置数（按 q=0 计入，协议未规定，这里取「没提交就是 0 分」的字面读法）。
+
+
+> 🚨 **2026-12-04 更正：DesiRNA 这一列此前是错的。**
+>
+> 原先统一读 `fold_budget_used`（每进程计数器 dump 的合并）。对 DesiRNA 这个多进程方法，它在**全部 3,208 条记录上恒等于 80**（`r(长度)=0.000`，连「跑满步数、没解出」的那些也是 80）—— 因为它用 `-R 10` 开 10 个 replica worker，每个 worker 每轮只折约 1.35 次、达不到落盘阈值，dump 文件根本没产生（`n_counting_processes=2` 而非 10）。于是四个 benchmark 都报成 800（= 10 × 80）。
+>
+> 现在改为**优先读共享计数器** `fold_budget_shared`，每个方法实际用了哪个字段记在 json 的 `fold_budget_field` 里。只有 DesiRNA 带这个字段，所以这一改**不影响其它方法的任何数字**，也不影响任何 Score。
+>
+> 更正幅度（原值 → 更正值）：Eterna100-V1 **800 → 86,280**（108×）、V2 **800 → 86,280**（108×）、ArchiveII **800 → 10,340**（12.9×）、Rfam-Taneda **800 → 1,380**（1.7×）。四个值都经一份**不走 `topk_eval.py`** 的独立脚本按同一列定义重算核对、逐位一致（`harness/desirna_budget_verify.py`）。
+>
+> **这个更正让 DesiRNA 的评价变差、不是变好**：在 V1/V2 上它实际花掉 86,280 次折叠（SAMFEO 98,060、SamplingDesign 100,400 同量级），Score 却是四个非 NEMO 方法里最低的。原来那个 800 把它呈现成「用约 1/120 的预算拿到同级分数」，会导致完全相反的方法效率判断。
+>
+> 真实画像：**解出就停**（`shared` 中位 60），**没解出的全部恰好停在 9,580**（撞预算闸，取值唯一）—— 说明「同等折叠预算」这条主轴在它身上是落实了的。
+>
+> ⚠️ **ArchiveII 的 10,340 是下界**：它有 44 格（44/11,440 = 0.38%）的 raw 产物丢了、只剩 `.verified.jsonl`，而 verified 记录**不带任何预算字段**（只有 `budget` 上限），这些格按 0 计入。V1/V2/Taneda 的 `n_verified_only` 都是 0，是精确值。
 
 ### 有 ranking 能多拿多少（诊断，不是协议分）
 
@@ -106,14 +136,29 @@
 | RNA-Design-LM (C,自身ranking) | C | 0.4837 | 0.4866 | 0.4817 | **0.4842** | 0.3667 | 0.0367 | 0 | 9.75 | 0.285 | 80,000 | exact full rank | — |
 | RNA-Design-LM (B,重切) | B | 0.4863 | 0.4811 | 0.4820 | **0.4839** | 0.3628 | 0.0363 | 0 | 9.78 | 0.280 | 19 | exact bestofN selection | — |
 | SamplingDesign | B | 0.4185 | 0.4189 | 0.4199 | **0.4189** | 0.3960 | 0.0396 | 0 | 9.56 | 0.385 | 100,400 | instrumented steps x (samp,structural steps x samples | 11.4 |
-| DesiRNA | B | 0.2938 | 0.2676 | 0.2661 | **0.2804** | 0.3278 | 0.0328 | 0 | 9.79 | 0.275 | 800 | exact monkeypatch multipro | 22.7 |
+| DesiRNA | B | 0.2938 | 0.2676 | 0.2661 | **0.2804** | 0.3278 | 0.0328 | 0 | 9.79 | 0.275 | 86,280 | exact monkeypatch multipro | 22.7 |
 | NEMO | B | 0.1732 | 0.1875 | 0.1882 | **0.1805** | 0.2264 | 0.0226 | 0 | 8.80 | 0.445 | 3,963 | exact cpp counter | 22.4 |
 
 多样性 = 10 个位置两两平均 Hamming 距离 / 长度（重复位算 0，空位算 1）。协议 §7 没给多样性的定义，另一个口径（只在去重后的序列之间两两平均）在 json 的 `diversity` 字段里。
 
 
-折叠预算列 = 各方法自报的决策折叠数 `fold_budget_used` 的每题中位数（10 次运行合计）。**必须连「计数方式」一起看**：`exact_*` 是精确计数；`lower_bound_c_internal_invisible` 表示折叠发生在 C 内部、Python 计数器数不到，报的是下界；`structural_*` 是结构性恒等式而非插桩。（先前这一列用的是 `fold_counts`，会把 RNAinverse 报成 0 次折叠 —— 已改。）
+折叠预算列 = 各方法自报的决策折叠数的每题中位数（10 次运行合计）。**必须连「计数方式」一起看**：`exact_*` 是精确计数；`lower_bound_c_internal_invisible` 表示折叠发生在 C 内部、Python 计数器数不到，报的是下界；`structural_*` 是结构性恒等式而非插桩。（更早一版这一列用的是 `fold_counts`，会把 RNAinverse 报成 0 次折叠 —— 已改。）
 原来的 `mfe/pf/subopt` 三类明细仍在 json 的 `fold_calls_median_per_target` 里。空位 = 该 seed 没有吐出序列的输出位置数（按 q=0 计入，协议未规定，这里取「没提交就是 0 分」的字面读法）。
+
+
+> 🚨 **2026-12-04 更正：DesiRNA 这一列此前是错的。**
+>
+> 原先统一读 `fold_budget_used`（每进程计数器 dump 的合并）。对 DesiRNA 这个多进程方法，它在**全部 3,208 条记录上恒等于 80**（`r(长度)=0.000`，连「跑满步数、没解出」的那些也是 80）—— 因为它用 `-R 10` 开 10 个 replica worker，每个 worker 每轮只折约 1.35 次、达不到落盘阈值，dump 文件根本没产生（`n_counting_processes=2` 而非 10）。于是四个 benchmark 都报成 800（= 10 × 80）。
+>
+> 现在改为**优先读共享计数器** `fold_budget_shared`，每个方法实际用了哪个字段记在 json 的 `fold_budget_field` 里。只有 DesiRNA 带这个字段，所以这一改**不影响其它方法的任何数字**，也不影响任何 Score。
+>
+> 更正幅度（原值 → 更正值）：Eterna100-V1 **800 → 86,280**（108×）、V2 **800 → 86,280**（108×）、ArchiveII **800 → 10,340**（12.9×）、Rfam-Taneda **800 → 1,380**（1.7×）。四个值都经一份**不走 `topk_eval.py`** 的独立脚本按同一列定义重算核对、逐位一致（`harness/desirna_budget_verify.py`）。
+>
+> **这个更正让 DesiRNA 的评价变差、不是变好**：在 V1/V2 上它实际花掉 86,280 次折叠（SAMFEO 98,060、SamplingDesign 100,400 同量级），Score 却是四个非 NEMO 方法里最低的。原来那个 800 把它呈现成「用约 1/120 的预算拿到同级分数」，会导致完全相反的方法效率判断。
+>
+> 真实画像：**解出就停**（`shared` 中位 60），**没解出的全部恰好停在 9,580**（撞预算闸，取值唯一）—— 说明「同等折叠预算」这条主轴在它身上是落实了的。
+>
+> ⚠️ **ArchiveII 的 10,340 是下界**：它有 44 格（44/11,440 = 0.38%）的 raw 产物丢了、只剩 `.verified.jsonl`，而 verified 记录**不带任何预算字段**（只有 `budget` 上限），这些格按 0 计入。V1/V2/Taneda 的 `n_verified_only` 都是 0，是精确值。
 
 ### 有 ranking 能多拿多少（诊断，不是协议分）
 
@@ -151,14 +196,29 @@
 | RNA-Design-LM (B,重切) | B | 0.7352 | 0.7457 | 0.7449 | **0.7403** | 0.3211 | 0.0618 | 0 | 10.00 | 0.302 | 10 | exact bestofN selection | — |
 | SAMFEO | B | 0.7467 | 0.7290 | 0.7217 | **0.7364** | 0.2862 | 0.0551 | 0 | 10.00 | 0.318 | 98,060 | exact monkeypatch | 27.8 |
 | SamplingDesign | B | 0.5692 | 0.5764 | 0.5750 | **0.5725** | 0.4010 | 0.0772 | 0 | 10.00 | 0.399 | 100,000 | structural steps x samples | 2.3 |
-| DesiRNA | B | 0.4992 | 0.4970 | 0.4896 | **0.4966** | 0.3730 | 0.0718 | 0 | 9.93 | 0.244 | 800 | exact monkeypatch multipro | 4.0 |
+| DesiRNA | B | 0.4992 | 0.4970 | 0.4896 | **0.4966** | 0.3730 | 0.0718 | 0 | 9.93 | 0.244 | 1,380 | exact monkeypatch multipro | 4.0 |
 | NEMO | B | 0.2537 | 0.3089 | 0.3121 | **0.2819** | 0.2535 | 0.0488 | 0 | 8.00 | 0.392 | 294 | exact cpp counter | 3.7 |
 
 多样性 = 10 个位置两两平均 Hamming 距离 / 长度（重复位算 0，空位算 1）。协议 §7 没给多样性的定义，另一个口径（只在去重后的序列之间两两平均）在 json 的 `diversity` 字段里。
 
 
-折叠预算列 = 各方法自报的决策折叠数 `fold_budget_used` 的每题中位数（10 次运行合计）。**必须连「计数方式」一起看**：`exact_*` 是精确计数；`lower_bound_c_internal_invisible` 表示折叠发生在 C 内部、Python 计数器数不到，报的是下界；`structural_*` 是结构性恒等式而非插桩。（先前这一列用的是 `fold_counts`，会把 RNAinverse 报成 0 次折叠 —— 已改。）
+折叠预算列 = 各方法自报的决策折叠数的每题中位数（10 次运行合计）。**必须连「计数方式」一起看**：`exact_*` 是精确计数；`lower_bound_c_internal_invisible` 表示折叠发生在 C 内部、Python 计数器数不到，报的是下界；`structural_*` 是结构性恒等式而非插桩。（更早一版这一列用的是 `fold_counts`，会把 RNAinverse 报成 0 次折叠 —— 已改。）
 原来的 `mfe/pf/subopt` 三类明细仍在 json 的 `fold_calls_median_per_target` 里。空位 = 该 seed 没有吐出序列的输出位置数（按 q=0 计入，协议未规定，这里取「没提交就是 0 分」的字面读法）。
+
+
+> 🚨 **2026-12-04 更正：DesiRNA 这一列此前是错的。**
+>
+> 原先统一读 `fold_budget_used`（每进程计数器 dump 的合并）。对 DesiRNA 这个多进程方法，它在**全部 3,208 条记录上恒等于 80**（`r(长度)=0.000`，连「跑满步数、没解出」的那些也是 80）—— 因为它用 `-R 10` 开 10 个 replica worker，每个 worker 每轮只折约 1.35 次、达不到落盘阈值，dump 文件根本没产生（`n_counting_processes=2` 而非 10）。于是四个 benchmark 都报成 800（= 10 × 80）。
+>
+> 现在改为**优先读共享计数器** `fold_budget_shared`，每个方法实际用了哪个字段记在 json 的 `fold_budget_field` 里。只有 DesiRNA 带这个字段，所以这一改**不影响其它方法的任何数字**，也不影响任何 Score。
+>
+> 更正幅度（原值 → 更正值）：Eterna100-V1 **800 → 86,280**（108×）、V2 **800 → 86,280**（108×）、ArchiveII **800 → 10,340**（12.9×）、Rfam-Taneda **800 → 1,380**（1.7×）。四个值都经一份**不走 `topk_eval.py`** 的独立脚本按同一列定义重算核对、逐位一致（`harness/desirna_budget_verify.py`）。
+>
+> **这个更正让 DesiRNA 的评价变差、不是变好**：在 V1/V2 上它实际花掉 86,280 次折叠（SAMFEO 98,060、SamplingDesign 100,400 同量级），Score 却是四个非 NEMO 方法里最低的。原来那个 800 把它呈现成「用约 1/120 的预算拿到同级分数」，会导致完全相反的方法效率判断。
+>
+> 真实画像：**解出就停**（`shared` 中位 60），**没解出的全部恰好停在 9,580**（撞预算闸，取值唯一）—— 说明「同等折叠预算」这条主轴在它身上是落实了的。
+>
+> ⚠️ **ArchiveII 的 10,340 是下界**：它有 44 格（44/11,440 = 0.38%）的 raw 产物丢了、只剩 `.verified.jsonl`，而 verified 记录**不带任何预算字段**（只有 `budget` 上限），这些格按 0 计入。V1/V2/Taneda 的 `n_verified_only` 都是 0，是精确值。
 
 ### 有 ranking 能多拿多少（诊断，不是协议分）
 

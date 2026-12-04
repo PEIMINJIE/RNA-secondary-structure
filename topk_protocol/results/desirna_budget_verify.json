@@ -1,0 +1,46 @@
+{
+  "v1": {
+    "median_recomputed": 86280.0,
+    "median_in_json": 86280.0,
+    "match": true,
+    "n_targets": 100,
+    "n_slots": 1000,
+    "missing_shared_slots": 0,
+    "solved_median": 60.0,
+    "unsolved_median": 9580.0,
+    "unsolved_all_same": true
+  },
+  "v2": {
+    "median_recomputed": 86280.0,
+    "median_in_json": 86280.0,
+    "match": true,
+    "n_targets": 100,
+    "n_slots": 1000,
+    "missing_shared_slots": 0,
+    "solved_median": 60,
+    "unsolved_median": 9580,
+    "unsolved_all_same": true
+  },
+  "taneda29": {
+    "median_recomputed": 1380,
+    "median_in_json": 1380,
+    "match": true,
+    "n_targets": 27,
+    "n_slots": 270,
+    "missing_shared_slots": 0,
+    "solved_median": 60,
+    "unsolved_median": 9580,
+    "unsolved_all_same": true
+  },
+  "archiveii": {
+    "median_recomputed": 10340.0,
+    "median_in_json": 10340.0,
+    "match": true,
+    "n_targets": 1144,
+    "n_slots": 11396,
+    "missing_shared_slots": 0,
+    "solved_median": 60,
+    "unsolved_median": 9580,
+    "unsolved_all_same": true
+  }
+}

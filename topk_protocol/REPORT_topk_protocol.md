@@ -321,3 +321,94 @@ Phase 0 那个「墙钟闸响时四个方法什么都不留」的截尾不对称
 短题上前几名都接近 0.96，长题上掉到 0.59–0.60，SamplingDesign / DesiRNA 掉到 0.23–0.25，
 NEMO 掉到 0.0965。**FinalScore 的方法间差距主要由长题决定**，
 所以协议 §7 末句建议的分组分析在这里不是可选项。
+
+---
+
+## 追加核验（2026-12-04）：DesiRNA 的折叠预算列在四个 benchmark 上都是 800
+
+用户指出：交付出去的 `table_s7.md` 里 DesiRNA 的「折叠预算(中位/题)」在
+**ArchiveII / V1 / V2 / Rfam-Taneda 四个 benchmark 上都正好是 800**，
+怀疑这个方法本身是固定折叠 N 次。
+
+### 已核实的事实
+
+逐 benchmark 的 json（`fold_calls_median_per_target`）：
+
+```
+四个 benchmark 完全一致：mfe 400, pf 400, subopt 0   → 预算 = 800
+总量 ÷ (题数×10 seed):  v1 80.00  v2 80.00  taneda 80.00  archiveii 79.69
+→ 单次运行正好 40 mfe + 40 pf = 80 次折叠，与靶标、长度、难度无关
+```
+
+### 但根因不是「方法固定 N 次」，而是**我们那一列读了已被判定不可用的字段**
+
+`reports/desirna_gate.md` 早已查明并写下结论：
+
+> `_fix12` 的 `fold_budget_used` 在 464 条上**恒等于 80**（跨度 1.0×），
+> 而 `fold_budget_shared` 是 **60–9,580**（跨度 **159.7×**）。
+> 根因：`n_counting_processes` 只有 **2**，而 `-R 10` 是 10 个 replica；
+> 那些 worker 每轮只折 ~1.35 次，达不到 `--flush-every 200` 的落盘阈值，
+> **根本没产出 dump 文件**，`merge_pid_dumps` 看不见它们。
+> **「DesiRNA 的任何折叠成本数字必须读 `fold_budget_shared`，
+> `fold_budget_used` 对多进程方法不可用。」**
+
+而 `harness/topk_eval.py` 的那一列用的是 `fold_budget_used_median_per_target`，
+并且它自己的注释写着
+
+> 「desirna 的每进程计数器只看到一小部分。**表里该用 fold_budget_used。**」
+
+—— 这句**自相矛盾**：`fold_budget_used` 就是那个每进程计数器的字段。
+Top-K 这批用的运行目录 `desirna_{bench}_B10000_fix12` 正是 gate 报告里那个批次，
+原始记录确实同时带 `fold_budget_shared`（抽样一条：used=80、shared=60、
+`n_counting_processes`=2）。
+
+🚨 **但不能直接换字段了事**：抽样那条是 `shared(60) < used(80)`，
+与 gate 报告里「shared 更大」的方向相反。两个计数器测的不是同一件事，
+所以要先把四个 benchmark 的完整分布量出来（作业 54246221：
+两字段的 min/中位/max/取值数、与长度的相关性、shared≷used 各多少条、
+解出/未解分层、`stop_reason` 分布），再决定该报哪个。
+
+### 不论结论朝哪边，有一件事都要在交付表里补
+
+DesiRNA 的 Score（ArchiveII 0.4148）是在**约 80 次折叠/运行**下取得的，
+而同表的 SAMFEO 报 98,060、SamplingDesign 101,800、RNAinverse 28,500。
+如果那 80 是真实值，则「同等折叠预算」这条主轴在 DesiRNA 身上**没有成立**，
+它的低分有相当部分来自预算低而非方法差；如果 80 是漏计，则那一列本身是错的。
+两种情况都必须在表注里讲清，现在的表注没有讲。
+
+### 核验与更正结果（2026-12-04 收口）
+
+独立核验（`harness/desirna_budget_verify.py`，**不走 `topk_eval.py`**、自己的加载器、
+按表里那一列的定义重算）：
+
+| benchmark | 原值 | 更正值 | 倍数 | 独立重算 | 字段 | `n_verified_only` |
+|---|---:|---:|---:|---:|---|---:|
+| Eterna100-V1 | 800 | **86,280** | 108× | 86,280 ✅ | `shared` | 0（精确） |
+| Eterna100-V2 | 800 | **86,280** | 108× | 86,280 ✅ | `shared` | 0（精确） |
+| ArchiveII | 800 | **10,340** | 12.9× | 10,340 ✅ | 混用 | **44**（下界） |
+| Rfam-Taneda | 800 | **1,380** | 1.7× | 1,380 ✅ | `shared` | 0（精确） |
+
+真实画像（四个 benchmark 一致）：**解出就停**（`shared` 中位 60），
+**没解出的全部恰好 9,580**（取值唯一 = 撞预算闸）。
+所以「同等折叠预算」这条主轴在 DesiRNA 身上是落实了的，只是我们之前报错了数。
+
+**更正后的方法效率判断反过来了**：V1 上 DesiRNA 花 86,280 次折叠
+（SAMFEO 98,060、SamplingDesign 100,400 同量级），Score 0.2726 是四个非 NEMO 方法里
+**最低**；原来的 800 会让人以为它「用约 1/120 的预算拿到同级分数」。
+
+#### 核验过程里的一个教训
+
+第一版核验脚本报「四个 benchmark 全部不一致」。**错的是核验脚本**：它只读了 base
+运行目录，漏掉补跑目录 —— v1/v2 的 `_s89`（seed 8,9）、archiveii 的 `_s19`
+（1031 个文件，seed 1–9），并且没按协议剔除 taneda 的 id 16/23。
+于是在不完整数据上算出不同的中位数。
+**如果当时直接相信那个「❌」去改数，就会把正确的更正值改坏。**
+修法：目录发现逻辑与 `topk_eval` 对齐（那部分我没改过），
+核验保持独立的只有**字段选择与算术**（那才是改动所在）。
+
+#### 为什么 ArchiveII 是下界（可量化）
+
+`.verified.jsonl` 记录**不带任何预算字段**（只有 `budget` 上限 10000）。
+ArchiveII 有 44 格（= seed1/chunk22）的 raw 产物丢了、只剩 verified，
+于是这些格按 0 计入 → 44/11,440 = **0.38%**。
+V1/V2/Taneda 的 `n_verified_only` 都是 0，是精确值。

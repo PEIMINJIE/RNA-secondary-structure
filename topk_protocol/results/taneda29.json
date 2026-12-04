@@ -119,10 +119,13 @@
    },
    "fold_budget_used_median_per_target": 294,
    "fold_budget_used_total": 373251,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "exact_cpp_counter"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -134,6 +137,13 @@
    "verified_only": [],
    "n_raw_only": 0,
    "raw_only": [],
+   "variant_priority": [
+    "plain",
+    "rerun",
+    "parts",
+    "uniform"
+   ],
+   "variant_choices": [],
    "per_target": [
     {
      "id": 1,
@@ -3241,10 +3251,13 @@
    },
    "fold_budget_used_median_per_target": 30973,
    "fold_budget_used_total": 1363811,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "lower_bound_c_internal_invisible"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -3256,6 +3269,13 @@
    "verified_only": [],
    "n_raw_only": 0,
    "raw_only": [],
+   "variant_priority": [
+    "plain",
+    "rerun",
+    "parts",
+    "uniform"
+   ],
+   "variant_choices": [],
    "per_target": [
     {
      "id": 1,
@@ -6363,10 +6383,13 @@
    },
    "fold_budget_used_median_per_target": 98060,
    "fold_budget_used_total": 2560436,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "exact_monkeypatch"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -6378,6 +6401,13 @@
    "verified_only": [],
    "n_raw_only": 0,
    "raw_only": [],
+   "variant_priority": [
+    "plain",
+    "rerun",
+    "parts",
+    "uniform"
+   ],
+   "variant_choices": [],
    "per_target": [
     {
      "id": 1,
@@ -9483,12 +9513,15 @@
     "subopt": 0,
     "eval": 400
    },
-   "fold_budget_used_median_per_target": 800,
-   "fold_budget_used_total": 21600,
+   "fold_budget_used_median_per_target": 1380,
+   "fold_budget_used_total": 789560,
+   "fold_budget_field": [
+    "fold_budget_shared"
+   ],
    "counting": [
     "exact_monkeypatch_multiproc"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -9500,6 +9533,13 @@
    "verified_only": [],
    "n_raw_only": 0,
    "raw_only": [],
+   "variant_priority": [
+    "plain",
+    "rerun",
+    "parts",
+    "uniform"
+   ],
+   "variant_choices": [],
    "per_target": [
     {
      "id": 1,
@@ -9537,7 +9577,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -9648,7 +9688,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 67520,
      "n_mfe_hit": 3,
      "slots": [
       {
@@ -9759,7 +9799,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -9870,7 +9910,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -9981,7 +10021,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 620,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -10092,7 +10132,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 620,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -10203,7 +10243,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 19680,
      "n_mfe_hit": 8,
      "slots": [
       {
@@ -10314,7 +10354,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -10425,7 +10465,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 38740,
      "n_mfe_hit": 6,
      "slots": [
       {
@@ -10536,7 +10576,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -10647,7 +10687,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -10758,7 +10798,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -10869,7 +10909,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -10980,7 +11020,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -11091,7 +11131,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 680,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -11202,7 +11242,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 29280,
      "n_mfe_hit": 7,
      "slots": [
       {
@@ -11313,7 +11353,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 77020,
      "n_mfe_hit": 2,
      "slots": [
       {
@@ -11424,7 +11464,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -11535,7 +11575,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -11646,7 +11686,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -11757,7 +11797,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 10180,
      "n_mfe_hit": 9,
      "slots": [
       {
@@ -11868,7 +11908,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 720,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -11979,7 +12019,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -12090,7 +12130,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -12201,7 +12241,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 48540,
      "n_mfe_hit": 6,
      "slots": [
       {
@@ -12312,7 +12352,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 1380,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -12423,7 +12463,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 10180,
      "n_mfe_hit": 9,
      "slots": [
       {
@@ -12607,10 +12647,13 @@
    },
    "fold_budget_used_median_per_target": 100000,
    "fold_budget_used_total": 2700000,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "structural_steps_x_samplesize"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -12622,6 +12665,13 @@
    "verified_only": [],
    "n_raw_only": 0,
    "raw_only": [],
+   "variant_priority": [
+    "plain",
+    "rerun",
+    "parts",
+    "uniform"
+   ],
+   "variant_choices": [],
    "per_target": [
     {
      "id": 1,
@@ -15729,10 +15779,13 @@
    },
    "fold_budget_used_median_per_target": 10,
    "fold_budget_used_total": 30476,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "exact_bestofN_selection"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -15744,6 +15797,13 @@
    "verified_only": [],
    "n_raw_only": 0,
    "raw_only": [],
+   "variant_priority": [
+    "plain",
+    "rerun",
+    "parts",
+    "uniform"
+   ],
+   "variant_choices": [],
    "per_target": [
     {
      "id": 1,
@@ -18851,10 +18911,13 @@
    },
    "fold_budget_used_median_per_target": 16000,
    "fold_budget_used_total": 432000,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "exact_full_rank"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -18866,6 +18929,13 @@
    "verified_only": [],
    "n_raw_only": 0,
    "raw_only": [],
+   "variant_priority": [
+    "plain",
+    "rerun",
+    "parts",
+    "uniform"
+   ],
+   "variant_choices": [],
    "per_target": [
     {
      "id": 1,

@@ -117,10 +117,13 @@
    },
    "fold_budget_used_median_per_target": 4221.0,
    "fold_budget_used_total": 3184942,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "exact_cpp_counter"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -11351,10 +11354,13 @@
    },
    "fold_budget_used_median_per_target": 46386.5,
    "fold_budget_used_total": 6848598,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "lower_bound_c_internal_invisible"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -22631,10 +22637,13 @@
    },
    "fold_budget_used_median_per_target": 98060.0,
    "fold_budget_used_total": 9543354,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "exact_monkeypatch"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -33863,12 +33872,15 @@
     "subopt": 0.0,
     "eval": 400.0
    },
-   "fold_budget_used_median_per_target": 800.0,
-   "fold_budget_used_total": 80000,
+   "fold_budget_used_median_per_target": 86280.0,
+   "fold_budget_used_total": 5757720,
+   "fold_budget_field": [
+    "fold_budget_shared"
+   ],
    "counting": [
     "exact_monkeypatch_multiproc"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -33925,7 +33937,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -34036,7 +34048,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -34147,7 +34159,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -34258,7 +34270,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -34369,7 +34381,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 67440,
      "n_mfe_hit": 3,
      "slots": [
       {
@@ -34480,7 +34492,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 720,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -34591,7 +34603,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 38680,
      "n_mfe_hit": 6,
      "slots": [
       {
@@ -34702,7 +34714,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -34813,7 +34825,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -34924,7 +34936,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -35035,7 +35047,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -35146,7 +35158,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -35257,7 +35269,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -35368,7 +35380,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 57720,
      "n_mfe_hit": 4,
      "slots": [
       {
@@ -35479,7 +35491,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -35590,7 +35602,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 77620,
      "n_mfe_hit": 2,
      "slots": [
       {
@@ -35701,7 +35713,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -35812,7 +35824,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -35923,7 +35935,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -36034,7 +36046,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 880,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -36145,7 +36157,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 29520,
      "n_mfe_hit": 7,
      "slots": [
       {
@@ -36256,7 +36268,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -36367,7 +36379,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 19640,
      "n_mfe_hit": 8,
      "slots": [
       {
@@ -36478,7 +36490,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 48220,
      "n_mfe_hit": 5,
      "slots": [
       {
@@ -36589,7 +36601,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -36700,7 +36712,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -36811,7 +36823,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -36922,7 +36934,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -37033,7 +37045,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 10120,
      "n_mfe_hit": 9,
      "slots": [
       {
@@ -37144,7 +37156,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -37255,7 +37267,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -37366,7 +37378,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -37477,7 +37489,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -37588,7 +37600,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 620,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -37699,7 +37711,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -37810,7 +37822,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 48460,
      "n_mfe_hit": 5,
      "slots": [
       {
@@ -37921,7 +37933,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 76780,
      "n_mfe_hit": 2,
      "slots": [
       {
@@ -38032,7 +38044,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 67240,
      "n_mfe_hit": 3,
      "slots": [
       {
@@ -38143,7 +38155,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -38254,7 +38266,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -38365,7 +38377,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 20080,
      "n_mfe_hit": 8,
      "slots": [
       {
@@ -38476,7 +38488,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 86340,
      "n_mfe_hit": 1,
      "slots": [
       {
@@ -38587,7 +38599,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 10420,
      "n_mfe_hit": 9,
      "slots": [
       {
@@ -38698,7 +38710,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -38809,7 +38821,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 700,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -38920,7 +38932,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 57800,
      "n_mfe_hit": 4,
      "slots": [
       {
@@ -39031,7 +39043,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 29160,
      "n_mfe_hit": 7,
      "slots": [
       {
@@ -39142,7 +39154,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 86300,
      "n_mfe_hit": 1,
      "slots": [
       {
@@ -39253,7 +39265,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 76780,
      "n_mfe_hit": 2,
      "slots": [
       {
@@ -39364,7 +39376,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -39475,7 +39487,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 19660,
      "n_mfe_hit": 8,
      "slots": [
       {
@@ -39586,7 +39598,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -39697,7 +39709,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -39808,7 +39820,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 10340,
      "n_mfe_hit": 9,
      "slots": [
       {
@@ -39919,7 +39931,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 86280,
      "n_mfe_hit": 1,
      "slots": [
       {
@@ -40030,7 +40042,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -40141,7 +40153,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -40252,7 +40264,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 10360,
      "n_mfe_hit": 9,
      "slots": [
       {
@@ -40363,7 +40375,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -40474,7 +40486,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -40585,7 +40597,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -40696,7 +40708,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -40807,7 +40819,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 10140,
      "n_mfe_hit": 9,
      "slots": [
       {
@@ -40918,7 +40930,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -41029,7 +41041,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -41140,7 +41152,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -41251,7 +41263,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -41362,7 +41374,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -41473,7 +41485,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -41584,7 +41596,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 67460,
      "n_mfe_hit": 4,
      "slots": [
       {
@@ -41695,7 +41707,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -41806,7 +41818,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -41917,7 +41929,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -42028,7 +42040,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 86280,
      "n_mfe_hit": 1,
      "slots": [
       {
@@ -42139,7 +42151,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 600,
      "n_mfe_hit": 10,
      "slots": [
       {
@@ -42250,7 +42262,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -42361,7 +42373,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -42472,7 +42484,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -42583,7 +42595,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -42694,7 +42706,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -42805,7 +42817,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -42916,7 +42928,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 86440,
      "n_mfe_hit": 1,
      "slots": [
       {
@@ -43027,7 +43039,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -43138,7 +43150,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 86540,
      "n_mfe_hit": 1,
      "slots": [
       {
@@ -43249,7 +43261,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -43360,7 +43372,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -43471,7 +43483,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -43582,7 +43594,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -43693,7 +43705,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -43804,7 +43816,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -43915,7 +43927,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -44026,7 +44038,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -44137,7 +44149,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 67700,
      "n_mfe_hit": 3,
      "slots": [
       {
@@ -44248,7 +44260,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -44359,7 +44371,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 86280,
      "n_mfe_hit": 1,
      "slots": [
       {
@@ -44470,7 +44482,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -44581,7 +44593,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -44692,7 +44704,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -44803,7 +44815,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -44914,7 +44926,7 @@
       "subopt": 0,
       "eval": 400
      },
-     "fold_budget_used": 800,
+     "fold_budget_used": 95800,
      "n_mfe_hit": 0,
      "slots": [
       {
@@ -45099,11 +45111,14 @@
    },
    "fold_budget_used_median_per_target": 100400.0,
    "fold_budget_used_total": 9996200,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "instrumented_steps_x_(samplesize+1)",
     "structural_steps_x_samplesize"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -56333,10 +56348,13 @@
    },
    "fold_budget_used_median_per_target": 20.5,
    "fold_budget_used_total": 262103,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "exact_bestofN_selection"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [
@@ -67565,10 +67583,13 @@
    },
    "fold_budget_used_median_per_target": 8000.0,
    "fold_budget_used_total": 800000,
+   "fold_budget_field": [
+    "fold_budget_used"
+   ],
    "counting": [
     "exact_full_rank"
    ],
-   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器只看到一小部分。表里该用 fold_budget_used。",
+   "fold_counts_note": "fold_counts 只在 counting=exact_* 时可信；rnainverse 是 lower_bound_c_internal_invisible（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，所以**对多进程方法必须读 fold_budget_shared**（本文件已改成优先读它，见 fold_budget_field 字段）。其余方法没有 shared 字段，仍读 fold_budget_used。",
    "n_unverified_rows": 0,
    "n_missing_p_target": 0,
    "run_dirs_used": [

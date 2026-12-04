@@ -347,6 +347,7 @@ def eval_method(method: str, bench: str, bench_rows: dict, seed_order: list,
     n_missing_p = 0
     n_wall_known = 0
     cnt_labels = set()
+    budget_field = set()      # 这一批实际读的是哪个预算字段
     for tid, meta in sorted(bench_rows.items()):
         q, seqs, slots = [], [], []
         wall = 0.0
@@ -363,7 +364,31 @@ def eval_method(method: str, bench: str, bench_rows: dict, seed_order: list,
                 wall += float(r["wall_sec"]); n_wall_known += 1
             for k in folds:
                 folds[k] += (r.get("fold_counts") or {}).get(k, 0) or 0
-            budget_used += r.get("fold_budget_used") or 0
+            # 🚨 多进程方法必须优先读共享计数器。
+            #    `fold_budget_used` 来自每进程 dump 的合并（merge_pid_dumps），
+            #    而 DesiRNA 用 `-R 10` 开 10 个 replica worker，每个 worker 每轮
+            #    只折 ~1.35 次、达不到 --flush-every 200 的落盘阈值 → **dump 文件
+            #    根本没产生**，于是合并结果恒等于 80。
+            #    实测（作业 54246221，3,208 条记录）：
+            #        fold_budget_used  : 全部 **1 个取值**（80），r(长度)=0.000，
+            #                            连「跑满步数没解出」的那些也还是 80；
+            #        fold_budget_shared: 60–9,580，11–15 个取值；
+            #                            未解出的**全部恰好 9,580**（撞预算闸），
+            #                            解出的中位 60。
+            #    reports/desirna_gate.md 早已写明「DesiRNA 的任何折叠成本数字必须读
+            #    fold_budget_shared」，但这一行一直在读 used —— 于是交付出去的
+            #    table_s7 把 DesiRNA 的预算低报了约 71 倍（V1：800 vs 真实 ~57,000）。
+            #    方向上这个错误是**美化**了它的效率：它其实花了和 RNAinverse／SAMFEO
+            #    同量级的折叠却只拿到 0.27。
+            #    只有 DesiRNA 带这个字段（抽样核对：另外四个方法 0 条），
+            #    所以这一改**只影响 DesiRNA**。
+            _sh = r.get("fold_budget_shared")
+            if _sh is not None:
+                budget_used += _sh
+                budget_field.add("fold_budget_shared")
+            else:
+                budget_used += r.get("fold_budget_used") or 0
+                budget_field.add("fold_budget_used")
             cnt_labels.add(r.get("counting") or "unknown")
             seq = r.get("designed_sequence") or ""
             if not seq:
@@ -475,12 +500,17 @@ def eval_method(method: str, bench: str, bench_rows: dict, seed_order: list,
         "fold_budget_used_median_per_target": st.median(
             [t["fold_budget_used"] for t in per_target]) if per_target else 0,
         "fold_budget_used_total": sum(t["fold_budget_used"] for t in per_target),
+        # 这一列到底读的是哪个字段 —— 必须随数一起报，否则下一个人无法判断可信度
+        "fold_budget_field": sorted(budget_field),
         "counting": sorted(cnt_labels),
         "fold_counts_note": ("fold_counts 只在 counting=exact_* 时可信；"
                              "rnainverse 是 lower_bound_c_internal_invisible"
                              "（折叠发生在 C 内部，Python 计数器看不到，fold_counts 会是 0），"
-                             "desirna 的每进程计数器只看到一小部分。"
-                             "表里该用 fold_budget_used。"),
+                             "desirna 的每进程计数器（fold_budget_used）只看到一小部分 ——"
+                             "实测 3,208 条全是同一个值 80，连跑满步数没解出的也是，"
+                             "所以**对多进程方法必须读 fold_budget_shared**"
+                             "（本文件已改成优先读它，见 fold_budget_field 字段）。"
+                             "其余方法没有 shared 字段，仍读 fold_budget_used。"),
         "n_unverified_rows": n_unverified,
         "n_missing_p_target": n_missing_p,
         "run_dirs_used": sorted({sl.get("src") for t in per_target

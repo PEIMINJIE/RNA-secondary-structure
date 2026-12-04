@@ -1,0 +1,94 @@
+{
+  "v1": {
+    "n": 800,
+    "used": {
+      "min": 80,
+      "median": 80.0,
+      "max": 80,
+      "n_distinct": 1
+    },
+    "shared": {
+      "min": 60,
+      "median": 9580.0,
+      "max": 9580,
+      "n_distinct": 15
+    },
+    "r_len_used": 0.0,
+    "r_len_shared": 0.16088145265998227,
+    "shared_gt_used": 500,
+    "shared_lt_used": 287,
+    "shared_eq_used": 13,
+    "stop_reason": {
+      "steps_exhausted_or_solved": 800
+    }
+  },
+  "v2": {
+    "n": 800,
+    "used": {
+      "min": 80,
+      "median": 80.0,
+      "max": 80,
+      "n_distinct": 1
+    },
+    "shared": {
+      "min": 60,
+      "median": 9580.0,
+      "max": 9580,
+      "n_distinct": 14
+    },
+    "r_len_used": 0.0,
+    "r_len_shared": 0.15918338014417,
+    "shared_gt_used": 499,
+    "shared_lt_used": 291,
+    "shared_eq_used": 10,
+    "stop_reason": {
+      "steps_exhausted_or_solved": 800
+    }
+  },
+  "taneda29": {
+    "n": 464,
+    "used": {
+      "min": 80,
+      "median": 80.0,
+      "max": 80,
+      "n_distinct": 1
+    },
+    "shared": {
+      "min": 60,
+      "median": 60.0,
+      "max": 9580,
+      "n_distinct": 11
+    },
+    "r_len_used": 0.0,
+    "r_len_shared": 0.4122804402165572,
+    "shared_gt_used": 185,
+    "shared_lt_used": 271,
+    "shared_eq_used": 8,
+    "stop_reason": {
+      "steps_exhausted_or_solved": 464
+    }
+  },
+  "archiveii": {
+    "n": 1144,
+    "used": {
+      "min": 80,
+      "median": 80.0,
+      "max": 80,
+      "n_distinct": 1
+    },
+    "shared": {
+      "min": 60,
+      "median": 100.0,
+      "max": 9580,
+      "n_distinct": 14
+    },
+    "r_len_used": 0.0,
+    "r_len_shared": 0.08876354261456962,
+    "shared_gt_used": 572,
+    "shared_lt_used": 565,
+    "shared_eq_used": 7,
+    "stop_reason": {
+      "steps_exhausted_or_solved": 1144
+    }
+  }
+}
