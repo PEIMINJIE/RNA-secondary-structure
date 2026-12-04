@@ -56,6 +56,9 @@ Case B 的 10 条候选是 i.i.d. 的，谁进第 1 位是任意的。把顺序�
 
 ## 2. 披露清单（这一份必须随表一起读）
 
+其中 **§2.2（RNAinverse 跨进程不可复现）和 §2.8（ArchiveII 有 823 道题在我们自己的
+SFT 训练数据里）是本次新增/改写的两条，都推翻了此前写过的说法**，建议先读这两条。
+
 ### 2.1 NEMO 与 DesiRNA 都不是逐字节可复现的（两种不同的原因）
 
 > 加上 §2.2 的 RNAinverse，**七条 baseline 里有三条跨进程不可复现**，
@@ -148,8 +151,8 @@ Python 侧的 `random.Random(seed)` 只决定**初始序列**，管不到 C 里�
 2. **「分块方式是配置的一部分」这条失去意义**。它成立的前提正是「静态种子固定」。
    既然每次启动的随机基准都不同，拆不拆块都不改变「不可复现」这个事实。
    「补跑必须整块重跑」因此**没有可复现性上的收益**（只是记账更干净）。
-   实测佐证：把 V2 那个拆进程格子换成单进程整块版，RNAinverse 的 V2 Score
-   只动 **−0.0001**（见 §3 的敏感性一列）。
+   实测佐证：把全部 3 个拆进程格子换成单进程整块版，RNAinverse 的 Score 位移
+   最大只有 **0.00022**（V1 +0.000066、V2 −0.000223，见 §3 的敏感性一节）。
 3. **权威批里那 3 个拆进程格子不再是相对缺陷** —— 不是那 3 格特别不可复现，
    而是全部都不可复现。它们仍然保留并在表里注明，不剔除任何一份。
 
@@ -236,6 +239,102 @@ Taneda27 ⊂ Taneda29 = 27，ArchiveII 与三者交集 0，各文件内部 0 重
    `.verified.jsonl`**，修正后 **0.5314**。
    这个错是被本批新加的「未验证 / 仅raw」计数抓出来的；按修改之前的代码它会静默通过。
 
+### 2.8 🚨 ArchiveII 的 1,144 道题里有 823 道在我们自己的 SFT 训练数据里（2026-12-04 新增）
+
+**这一条不影响上面七个方法的任何数字**，但它推翻了我此前的一个说法，必须单独列出。
+
+#### 先说结论
+
+| 本协议的 benchmark | SFT 轨迹里精确命中的条数 | 涉及该 benchmark 的题目 |
+|---|---:|---:|
+| Eterna100 V1 | **0** | 0 / 100 |
+| Eterna100 V2 | **0** | 0 / 100 |
+| Rfam-Taneda（27） | **0** | 0 / 27 |
+| Taneda29（含被排除的 2 题） | **0** | 0 / 29 |
+| **ArchiveII** | **292,447** | **823 / 1,144（71.9%）** |
+
+总轨迹 1,662,589 条，其中 **17.6%** 的靶标与某道 ArchiveII 题目的
+`target_structure` **逐字符相同**。
+
+#### 为什么会这样：代码级的门对 ArchiveII 永远放行
+
+`harness/gen_sft.py` 里的防泄漏检查只做一件事 —— 看真实靶标来源的**路径字符串**
+里有没有出现黑名单里的文件名：
+
+```python
+FORBIDDEN_SOURCES = ("eterna100_v1.jsonl", "eterna100_v2.jsonl",
+                     "taneda27.jsonl", "taneda29.jsonl", "designs.jsonl")
+REAL_SOURCE       = "data/archiveii/archiveii1144.jsonl"
+SOURCE_DIST       = [("uniform_random", 0.7), ("real_archiveii", 0.2),
+                     ("synthetic_grammar", 0.1)]
+```
+
+`archiveii1144.jsonl` **不在黑名单里**，而 `SOURCE_DIST` 又特意按 20% 的比例
+从它里面抽靶标。同时 `harness/topk_eval.py` 的
+`BENCH_FILES["archiveii"]` 正是**同一个文件**。
+
+所以这不是谁把代码写错了：SFT 数据生成于 2026-11-30，当时 ArchiveII 只是
+一个「真实结构池」；ArchiveII 是 **2026-12-03 的统一协议**才纳入的第四个 benchmark。
+是时间差造成的。但在新协议下它必须当污染处理。
+
+**此前「这条在代码层面有保证」的说法是错的** —— 那道门覆盖 V1/V2/Taneda，
+不覆盖 ArchiveII。上面的表不是读代码得出的，是用
+`harness/leak_audit.py` 把 1,082 个分片逐条比内容扫出来的。
+
+#### 命中来源的分解（这决定修法）
+
+| 轨迹的 `target_source` | 精确命中条数 | 占命中 |
+|---|---:|---:|
+| `real_archiveii` | 290,805 | 99.44% |
+| `real_archiveii_relaxed` | 1,640 | 0.56% |
+| `uniform_random` | **2** | 0.001% |
+| `synthetic_grammar` / `_relaxed` | 0 | — |
+
+两点要注意：
+
+1. **`relaxed` 不等于「已经不是那道题了」**。`real_fallback` 在解不出时改用
+   「最好那条序列自己的 MFE 结构」当靶标，本意是让它漂开一两对；但其中
+   **1,640 条漂了 0 对**，又落回原结构。所以不能靠「relaxed」来声称干净。
+2. **随机生成几乎不会撞上**：1,027,430 条 `uniform_random` 轨迹里只有 **2** 条
+   命中（长度 31 和 35）。所以修法的主体是换掉靶标来源，而不是去给随机生成
+   加过滤 —— 但那 2 条说明过滤这道保险还是得有。
+
+命中靶标的长度集中在 50–150 nt（98,224 + 186,163 条），与 ArchiveII 自身的
+长度分布（中位 116）一致。
+
+#### 对交付的影响（分清两件事）
+
+- **对本次这张 benchmark 表：没有影响。** 表里七个方法
+  （NEMO / RNAinverse-pf / SAMFEO / DesiRNA / SamplingDesign /
+  RNA-Design-LM 的两种 ranking）**没有任何一个**用到这份 SFT 数据。
+  表里的 LM 是上游仓库的模型，它自己的训练集问题见 §2.4，与本条无关。
+- **对我们自己后续的方法：有影响，且必须先决定口径。** 用这份 SFT 数据训出来的
+  模型在 ArchiveII 上的分数不可比。三条可选路（不该由我替着定）：
+  1. 重新生成 SFT 数据，把真实靶标池换成与四个 benchmark 不相交的来源
+     （代价：17.6% 的轨迹要重做，另 8.6% 的 `relaxed` 也源自同一池子）；
+  2. 保留数据，我们自己的方法**只在 V1 / V2 / Rfam-Taneda 上报**，
+     ArchiveII 一列标注为训练集内；
+  3. 保留数据，ArchiveII 上只报那 **321 道未命中**的题（1144 − 823），
+     并显式声明这是一个子集、与别人的 1144 题不可比。
+
+#### 建议的代码改法（两处，都很小）
+
+```python
+# 1) 黑名单要覆盖**全部** BENCH_FILES，不能手抄文件名
+from topk_eval import BENCH_FILES
+FORBIDDEN_SOURCES = tuple(os.path.basename(v) for v in BENCH_FILES.values()) \
+                    + ("designs.jsonl",)
+
+# 2) 生成端再加一道内容级过滤（挡住 uniform_random 那 2 条偶然命中）
+#    —— 路径检查挡不住「随机生成出来的结构碰巧等于某道题」。
+if target in BENCH_STRUCTURES:
+    stats["drop_bench_collision"] += 1
+    return None
+```
+
+第 1 条是把「手抄的文件名列表」换成「从 benchmark 定义自动导出」；
+这次出问题的根因就是前者 —— 新增一个 benchmark 时没人会想起去改那行常量。
+
 ---
 
 ## 3. 结果
@@ -283,17 +382,24 @@ Taneda27 ⊂ Taneda29 = 27，ArchiveII 与三者交集 0，各文件内部 0 重
 test set，而它约 6 GB 的训练数据未经审计。
 ### 拆进程格子的敏感性（§2.2 推论 2 的直接证据）
 
-把权威批那 3 个拆进程格子换成单进程整块版（`--variant-priority plain,rerun,uniform,parts`）：
+把权威批那 3 个拆进程格子全部换成单进程整块版（`--variant-priority plain,rerun,uniform,parts`）。
+**三格的单进程版现在都已跑完**，所以下面两行都是「真换过」的结果，不再是「没得换」：
 
-| benchmark | 受影响方法 | 主口径 | uniform 口径 | 差 |
+| benchmark | 受影响格子 | 主口径 Score | uniform 口径 Score | 差（uniform − 主） |
 |---|---|---:|---:|---:|
-| V1 | RNAinverse-pf | 0.5217 | 0.5217 | ±0.0000 |
-| V2 | RNAinverse-pf | 0.5314 | 0.5313 | **−0.0001** |
+| V1 | `s4/c4` | 0.521670 | 0.521736 | **+0.000066** |
+| V2 | `s2/c4`、`s6/c4` | 0.531444 | 0.531221 | **−0.000223** |
 
-其余六个方法两套口径完全一致（它们没有拆进程格子）。
-V1 那一格（`s4/c4`）与 V2 的 `s6/c4` 的单进程版在本次打分时尚未跑完，
-所以 V1 这一行的 ±0.0000 只反映"没有可换的"，不是"换了没变"；
-V2 的 −0.0001 是真换过的。两份产物都保留，不剔除任何一份。
+受影响的方法只有 RNAinverse-pf；其余六个方法在两套口径下**逐位相同**
+（它们没有拆进程格子）。两份产物都保留，不剔除任何一份。
+
+量级参照：最大位移 0.00022，而 V2 上 RNAinverse-pf 与第二名 SAMFEO 的差距是
+0.0448 —— 相差约 200 倍。**换口径不改变任何一个名次。**
+
+（上一版 README 这张表里 V1 写的是 ±0.0000、V2 写的是 −0.0001。
+那不是算错：当时 V1 的 `s4/c4` 和 V2 的 `s6/c4` 单进程版还没跑完，
+V1 的 ±0.0000 其实是"没有可换的"，V2 的 −0.0001 只换了两格里的一格。
+现在三格齐了，上表取代它。）
 
 ### 产物完整性
 
@@ -340,6 +446,11 @@ python -I harness/topk_table.py --inputs results/archiveii.json results/v1.json 
 
 # 4) 产物完整性普查（独立于评分流水线）
 python -I harness/artifact_sweep.py
+
+# 4b) 训练集污染的内容级核验（§2.8）。32 核约 4 分钟，扫 1,082 个轨迹分片 ×
+#     五个 benchmark 的靶标集合做精确匹配。**不要只读 gen_sft.py 的黑名单**：
+#     那道门只查路径字符串，对 ArchiveII 永远放行。
+python -I harness/leak_audit.py --procs 32 --out results/leak_audit.json
 ```
 
 生成侧的复跑见 `slurm/`：`topk_pool_v3.sh`（工作池）+ `topk_worker.sh`（单项）
