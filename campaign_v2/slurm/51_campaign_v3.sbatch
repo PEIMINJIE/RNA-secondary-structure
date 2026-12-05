@@ -42,6 +42,14 @@ FUSE_SEC=${FUSE_SEC:-7200}
 # 就不自洽了 —— 必须走这个 per-job 的开关。
 OUT_SUFFIX=${OUT_SUFFIX:-}
 STEPS_OVERRIDE=${STEPS_OVERRIDE:-0}
+# EXTRA_ARGS：透传给 run_campaign_v2.py 的额外开关（baseline_fix_spec §A-2 的配置修正）。
+# 例：EXTRA_ARGS="--sd-sample-size 50"      #2  SamplingDesign 预算受限配置
+#     EXTRA_ARGS="--desirna-exchange 1 --desirna-dir build/desirna_patched"  #10+#11
+# 必须配合 OUT_SUFFIX 换输出目录：§A-3 #18 要求原文配置那一列原样留着，
+# 任何配置改动都是**新增一格**，不是覆盖。每行自带 sd_config / desirna_config 字段，
+# 所以就算目录名记错了，格子里的数据也还能自证是哪套配置。
+EXTRA_ARGS=${EXTRA_ARGS:-}
+EXTRA=(${EXTRA_ARGS})
 
 SEED=$(( SLURM_ARRAY_TASK_ID / N_CHUNKS ))
 CI=$(( SLURM_ARRAY_TASK_ID % N_CHUNKS ))
@@ -73,7 +81,7 @@ fi
 
 echo "host=$(hostname) method=$METHOD bench=$BENCH seed=$SEED chunk=$CI/$N_CHUNKS"
 echo "cpus=$SLURM_CPUS_PER_TASK mem=${SLURM_MEM_PER_NODE:-?} B=$FOLD_BUDGET fuse=$FUSE_SEC"
-echo "out=$OUT steps_override=$STEPS_OVERRIDE"
+echo "out=$OUT steps_override=$STEPS_OVERRIDE extra_args=[${EXTRA_ARGS}]"
 echo "题号: $IDS"
 
 module load conda >/dev/null 2>&1
@@ -89,7 +97,7 @@ SO=()
 [ "$STEPS_OVERRIDE" -gt 0 ] 2>/dev/null && SO=(--steps-override "$STEPS_OVERRIDE")
 python -u -I harness/run_campaign_v2.py --method "$METHOD" --bench "$BENCH" \
     --seed "$SEED" --fold-budget "$FOLD_BUDGET" --fuse-sec "$FUSE_SEC" \
-    "${SO[@]}" --ids "$IDS" --out "${STEM}.jsonl"
+    "${SO[@]}" "${EXTRA[@]}" --ids "$IDS" --out "${STEM}.jsonl"
 rc=$?
 echo "run rc=$rc"
 

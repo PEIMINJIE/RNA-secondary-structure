@@ -132,11 +132,13 @@ def run_nemo(target, budget, fuse, seed, workdir, steps_override=None):
     }
 
 
-def _counted_cmd(prefix, limit, cwd, tag, script, *script_args):
-    return [sys.executable, "-u", "-I", os.path.join(ROOT, "harness", "run_counted.py"),
-            "--counts", prefix + ".final.json", "--counts-prefix", prefix,
-            "--flush-every", "200", "--limit", str(limit),
-            "--cwd", cwd, "--tag", tag, "--", script, *script_args]
+def _counted_cmd(prefix, limit, cwd, tag, script, *script_args, shared_budget=False):
+    cmd = [sys.executable, "-u", "-I", os.path.join(ROOT, "harness", "run_counted.py"),
+           "--counts", prefix + ".final.json", "--counts-prefix", prefix,
+           "--flush-every", "200", "--limit", str(limit)]
+    if shared_budget:
+        cmd.append("--shared-budget")
+    return cmd + ["--cwd", cwd, "--tag", tag, "--", script, *script_args]
 
 
 def _merge_counts(prefix):
@@ -215,11 +217,55 @@ def run_samfeo(target, budget, fuse, seed, workdir, steps_override=None):
     return res
 
 
+# DesiRNA 的 `-e/--exchange`（上游默认 100）：内层每跑多少步才回主循环做一次副本交换。
+# 0 = 不传，保持原文配置。
+#
+# 为什么它要紧（baseline_fix_spec §A-2 #10）：默认 100 意味着一轮外层 =
+# 10 个 replica × 100 个内层步，预算的分辨率粗到以「千次折叠」为单位，
+# 根本没法在 B=10,000 这个尺度上约束它。
+# ⚠️ 改这个**会改变搜索动力学**（副本交换频率变了），所以必须同时留一组
+# `-e 100` 的原文配置作参考列，并验证解出题数没显著掉落。
+DESIRNA_EXCHANGE = 0
+# DesiRNA 源码目录。默认用原仓库；#11 的补丁打到 build/desirna_patched（见
+# env/patch_desirna.py），两者并排可跑 —— 原配置就是 §A-3 #18 要的参考列。
+DESIRNA_DIR = ""
+
+
+def _desirna_patches(ddir: str) -> list:
+    """补丁树自报的补丁清单（env/patch_desirna.py 写的 .rna_patches.json）。
+
+    **为什么不能从「有没有给 --desirna-dir」反推**：先前的标签逻辑是
+    `f"..._p11" if DESIRNA_DIR else ""`，于是用 build/desirna_p9out 跑出来的
+    463 条 _gate2 记录被标成 `budget_resolved_e100_p11` —— 那棵树里只有 p9out，
+    没有 p11（`% 10 == 0` 根本没动）。标签错了比没标签更糟：它会原样进复现附录，
+    而读者会以为参考列也改了解出判定频率。所以让补丁树自己带清单。
+    """
+    f = os.path.join(ddir, ".rna_patches.json")
+    if not os.path.isfile(f):
+        return []                     # 原仓库，或 2026-11-29 之前打的旧补丁树
+    try:
+        return list(json.load(open(f)).get("patches") or [])
+    except Exception:
+        return []
+
+
+def _desirna_config_label(ddir: str) -> str:
+    if DESIRNA_EXCHANGE == 0 and not DESIRNA_DIR:
+        return "original_paper"
+    ps = _desirna_patches(ddir)
+    tail = ("_" + "_".join(ps)) if ps else ("_unknownpatch" if DESIRNA_DIR else "")
+    return f"budget_resolved_e{DESIRNA_EXCHANGE or 100}{tail}"
+
+
 def run_desirna(target, budget, fuse, seed, workdir, steps_override=None):
     """DesiRNA。相对 Phase 0 改了三处（都是 spec §7 指出的）：
          -r 1   解出第一个解就停（Phase 0 用默认 10，要攒 10 个解）
          -s N   步数驱动，不再用 -t 墙钟
          10 核  -R 10 的 10 个 replica 真的各拿一个核（Phase 0 只给了 1 核）
+
+    预算闸从 v2 起改成**跨进程共享**（baseline_fix_spec #9）。原来按
+    `budget * 1.5 / 10` 给每个子进程，而子进程的计数器每轮 fork 都归零，
+    所以那道闸从来没响过 —— 实测 800 次运行里低于名义预算的有 0 次。
     """
     steps = steps_override or steps_for("desirna", budget, FPS)
     inp = os.path.join(workdir, "in_desirna.txt")
@@ -230,11 +276,16 @@ def run_desirna(target, budget, fuse, seed, workdir, steps_override=None):
     prefix = os.path.join(workdir, "cnt_desirna")
     for f in glob.glob(prefix + "*"):
         os.remove(f)
-    # 预算闸按「每个 replica 1/R」给，总量才是 B（子进程看不到彼此的计数）
-    cmd = _counted_cmd(prefix, max(1, int(budget * 1.5 / 10)), workdir, f"desirna_s{seed}",
-                       os.path.join(ROOT, "third_party", "desirna", "DesiRNA.py"),
-                       "-f", inp, "-p", "2004", "-sws", "on", "-r", "1",
-                       "-s", str(steps), "-R", "10", "-seed", str(seed))
+    # 闸按**全局总量** B 判（--shared-budget）。不再除以 10：那个除法的前提是
+    # 「每个子进程各管自己的 1/R」，而子进程的计数每轮归零，前提本来就不成立。
+    dargs = ["-f", inp, "-p", "2004", "-sws", "on", "-r", "1",
+             "-s", str(steps), "-R", "10", "-seed", str(seed)]
+    if DESIRNA_EXCHANGE > 0:
+        dargs += ["-e", str(DESIRNA_EXCHANGE)]
+    ddir = DESIRNA_DIR or os.path.join(ROOT, "third_party", "desirna")
+    cmd = _counted_cmd(prefix, budget, workdir, f"desirna_s{seed}",
+                       os.path.join(ddir, "DesiRNA.py"),
+                       *dargs, shared_budget=True)
     t0 = time.perf_counter()
     censored = False
     try:
@@ -281,8 +332,31 @@ def run_desirna(target, budget, fuse, seed, workdir, steps_override=None):
         "wall_sec": round(wall, 2), "rc": rc,
         "desirna_stderr_tail": (err or "")[-300:] if rc not in (0, 7, None) else None,
         "traj_path_found": bool(traj_path),
+        "desirna_exchange": DESIRNA_EXCHANGE or "upstream_default_100",
+        "desirna_dir": os.path.relpath(ddir, ROOT),
+        "desirna_patched": bool(DESIRNA_DIR),
+        "desirna_patches": _desirna_patches(ddir),
+        "desirna_config": _desirna_config_label(ddir),
     }
     res.update(_merge_counts(prefix))
+    # 跨进程共享计数：这是第一个真正能用的 DesiRNA 折叠总量。
+    # 和 merge_pid_dumps 的加总并列记下，两者的差就是周期性落盘漏掉的量
+    # （fork 子进程走 os._exit，atexit 不执行，最后一段可能丢）。
+    try:
+        with open(prefix + ".final.json") as _fh:
+            _fin = json.load(_fh)
+        res["fold_budget_shared"] = _fin.get("shared_budget_total")
+        res["shared_gate_enabled"] = _fin.get("shared_budget_enabled")
+        # 闸「只响一次」之后，该报的搜索成本是**触发点**而不是最终总量：
+        # 触发之后的折叠属于 baseline 的收尾输出，不属于搜索。
+        # post_gate 很大 = 有人吞了 FoldBudgetExceeded 还在搜，必须看得见。
+        res["budget_fired_at"] = _fin.get("budget_fired_at")
+        res["post_gate_folds"] = _fin.get("post_gate_folds")
+    except Exception:
+        res["fold_budget_shared"] = None
+        res["shared_gate_enabled"] = None
+        res["budget_fired_at"] = None
+        res["post_gate_folds"] = None
     if tinfo:
         res.update({k: v for k, v in tinfo.items() if k != "hit_sequence"})
         res["folds_at_hit"] = desirna_traj.folds_at_hit(
@@ -292,16 +366,34 @@ def run_desirna(target, budget, fuse, seed, workdir, steps_override=None):
     return res
 
 
+# SamplingDesign 的 `--sample_size`（短名 `-k`，上游默认 2500）。
+# 0 = 不传，走上游默认 —— 那是**原文配置**，必须保留为参考列（baseline_fix_spec §A-3 #18）。
+#
+# 为什么这个旋钮要紧（§D-2 实测）：预算 B=10,000 在 k=2500 下只够 **4 步**，
+# 而上游的早停判据是「50 步移动平均无新低」，窗口都填不满；mini 实现实测第 4 步的
+# E[p] 与第 1 步相同、配对变量锐度一点没动。也就是说 k=2500 下我们测到的不是
+# SamplingDesign 的优化，而是它手写 GC/A 偏置先验的采样。
+# 同一个 B 改成 k=50 就有 200 步 —— 折叠预算一分不多，但优化真的发生了。
+SD_SAMPLE_SIZE = 0
+
+
 def run_samplingdesign(target, budget, fuse, seed, workdir, steps_override=None):
     """SamplingDesign。折叠数 = 步数 × sample_size（每步求值 sample_size 个样本），
     这是结构性恒等式，不是墙钟折算 —— 但 C++ 内部没插桩，所以标 structural。
     每步 stdout 里都有 `best samples` 块，所以流式读就能拿到任意时刻的当前最好解。
     """
     sd_dir = os.path.join(ROOT, "third_party", "samplingdesign")
-    steps = steps_override or steps_for("samplingdesign", budget, FPS)
     cpus = int(os.environ.get("SLURM_CPUS_PER_TASK") or CPUS["samplingdesign"])
     cmd = [sys.executable, "-u", os.path.join(sd_dir, "main"),
-           "--step", str(steps), "--num_threads", str(cpus), "--seed", str(seed)]
+           "--num_threads", str(cpus), "--seed", str(seed)]
+    if SD_SAMPLE_SIZE > 0:
+        # 预算守恒：步数由 B / k 定出来，所以换 k **不改变**折叠预算，只改变
+        # 同一笔预算花在「多少步 × 每步多少样本」上的分配。
+        steps = steps_override or max(1, int(round(budget / SD_SAMPLE_SIZE)))
+        cmd += ["-k", str(SD_SAMPLE_SIZE)]
+    else:
+        steps = steps_override or steps_for("samplingdesign", budget, FPS)
+    cmd += ["--step", str(steps)]
     env = dict(os.environ)
     env["OMP_NUM_THREADS"] = str(cpus)
     t0 = time.perf_counter()
@@ -355,15 +447,30 @@ def run_samplingdesign(target, budget, fuse, seed, workdir, steps_override=None)
         best_seq, best_val = m.group(1), float(m.group(2))
     ss = sample_size or 2500
     nsteps = (step_done + 1) if step_done is not None else 0
+    # 每步的折叠数是 sample_size **+ 1**：除了 sample_size 条采样序列，主循环还要
+    # 对当前的 argmax 序列 x* 求值一次（src/main.cpp:707 那段，先评估再施加梯度）。
+    # 这个 +1 不是推断，是 baseline_fix_spec #6 的插桩实测值：在 LinearPartition.cpp
+    # 和 LinearFold.cpp 的 parse() 最内层加 omp atomic 计数器，量到**精确 2,501 次/步**
+    # （作业 53307873，两道题、三次重复，Best Design 逐字节一致 → 插桩是纯测量）。
+    # 影响：2026-11-28 之前产出的记录按 nsteps*ss 记账，低报 nsteps 次。
+    # B=10,000 下 nsteps=4 → 低报 4 次 = 0.04%，不触发重跑；换算系数
+    # harness/steps_per_fold.json 里仍是 2500，而 round(10000/2501)=4 与
+    # round(10000/2500)=4 相同，所以步数本身不受影响。
+    per_step = ss + 1
     return {
         "designed_sequence": best_seq,
         "gen_reported_prob": best_val,
         "gen_solved": None,
-        "fold_counts": {"mfe": 0, "pf": nsteps * ss, "subopt": 0, "eval": 0},
-        "fold_budget_used": nsteps * ss,
-        "counting": "structural_steps_x_samplesize",
+        "fold_counts": {"mfe": 0, "pf": nsteps * per_step, "subopt": 0, "eval": 0},
+        "fold_budget_used": nsteps * per_step,
+        "counting": "instrumented_steps_x_(samplesize+1)",
         "steps_requested": steps, "steps_done": nsteps,
         "sd_sample_size": ss, "sd_threads_reported": threads_used, "sd_cpus_given": cpus,
+        # 请求值和实测值分开记：ss 是从 stdout 解析出来的**上游实际用的**样本数，
+        # 下面这个是我们要求的。两者不符就说明 `-k` 没被上游接受，必须看得出来。
+        "sd_sample_size_requested": SD_SAMPLE_SIZE or None,
+        "sd_config": ("original_paper" if SD_SAMPLE_SIZE == 0
+                      else f"budget_limited_k{SD_SAMPLE_SIZE}"),
         "stop_reason": "fuse_wall" if censored else "steps_exhausted_or_solved",
         "censored": censored,
         "wall_sec": round(wall, 2), "rc": p.returncode,
@@ -373,31 +480,61 @@ def run_samplingdesign(target, budget, fuse, seed, workdir, steps_override=None)
 def run_rnainverse(target, budget, fuse, seed, workdir, steps_override=None):
     """RNAinverse-pf：进程内调 RNA.inverse_pf_fold。预算本来就是折叠数驱动的，
     而且它按构造随时持有当前最好解，所以不存在截尾问题。
-    但 C 内部的折叠 Python 看不见 → 计数只能标 lower_bound。"""
+
+    计数（baseline_fix_spec #13）：C 内部的折叠 Python 层看不见，所以 Python 侧的
+    `foldcount` 只能给下界。启用 LD_PRELOAD 垫片（`harness/foldshim.c`）后，
+    `fold`/`pf_fold` 在动态链接层被换成计数转发，`inverse_pf_fold` 内部的调用
+    就都能数到，而且返回值逐字节不变（作业 53322966 验过）。
+    垫片要在 python 启动前由外部设好 LD_PRELOAD/FOLDSHIM_SHM/FOLDSHIM_LIB ——
+    见 slurm/88_rnainverse_counted.sbatch。没设时照旧走下界口径，字段自证是哪种。
+    """
     import run_rnainverse as rinv
     import rnaenv
     import foldcount
+    import foldshim
     rnaenv.pin_env()
     foldcount.install()
     foldcount.reset()
+    shim_base = foldshim.read()
     t0 = time.perf_counter()
     res = rinv.solve_one_bounded(target, budget, "pf", seed, "random", fuse)
     wall = time.perf_counter() - t0
     snap = foldcount.snapshot()["counts"]
-    return {
+    shim_d = foldshim.delta(shim_base)
+    shim_on = bool(shim_d.get("_active"))
+    # C 层真计数 = fold + pf_fold（inverse_* 那两项是入口次数，不是折叠次数，
+    # 单独记下来是为了能算「每次 inverse 调用平均折几次」）
+    c_folds = shim_d.get("fold", 0) + shim_d.get("pf_fold", 0)
+    out = {
         "designed_sequence": res.get("sequence"),
         "gen_reported_bpd": res.get("dist"),
         "gen_solved": bool(res.get("mfe_hit")),
         "fold_counts": {"mfe": snap.get("mfe", 0), "pf": snap.get("pf", 0),
                         "subopt": snap.get("subopt", 0),
                         "inverse": snap.get("inverse", 0)},
-        "fold_budget_used": res.get("fold_calls_used"),
-        "counting": "lower_bound_c_internal_invisible",
+        "fold_budget_used": (c_folds if shim_on else res.get("fold_calls_used")),
+        "counting": ("ld_preload_c_layer_exact" if shim_on
+                     else "lower_bound_c_internal_invisible"),
         "steps_requested": None, "steps_done": res.get("restarts"),
         "stop_reason": "fuse_wall" if res.get("censored") else "solved_or_budget",
         "censored": bool(res.get("censored")),
         "wall_sec": round(wall, 2), "rc": 0,
     }
+    # 三个口径一律并排记。**它们不是同一个量的三种精度，是三个不同的量**：
+    #   fold_calls_counted    Python 可见的折叠（我们自己发起的）→ 真下界
+    #   fold_calls_estimated  墙钟 ÷ 按题长标定的单次成本 → **时间折算的估计**
+    #   fold_calls_used       = max(counted, estimated)（run_rnainverse.py:108）
+    #                         所以它**不是下界** —— 估计值偏大时它就偏大。
+    #                         实测真计数/它 = 0.95–1.98×，0.95 那个就是估计偏大。
+    # 旧表那一列用的是 used，所以必须原样留着才能对账。
+    out["fold_calls_counted"] = res.get("fold_calls_counted")
+    out["fold_calls_estimated"] = res.get("fold_calls_estimated")
+    out["fold_calls_used_maxrule"] = res.get("fold_calls_used")
+    if shim_on:
+        out["fold_counts_c_layer"] = {k: shim_d.get(k, 0) for k in
+                                      ("fold", "pf_fold", "inverse_fold",
+                                       "inverse_pf_fold")}
+    return out
 
 
 RUNNERS = {"nemo": run_nemo, "samfeo": run_samfeo, "desirna": run_desirna,
@@ -414,13 +551,32 @@ def main():
     ap.add_argument("--fuse-sec", type=float, default=7200.0,
                     help="墙钟保险丝。spec §4：设到正常情况下不该响")
     ap.add_argument("--steps-override", type=int, default=0, help="标定用：固定步数")
+    ap.add_argument("--desirna-dir", default="",
+                    help="仅 desirna：源码目录。给 build/desirna_patched 则用 #11 的补丁版"
+                         "（env/patch_desirna.py 生成）。空 = 原仓库（参考列）")
+    ap.add_argument("--desirna-exchange", type=int, default=0,
+                    help="仅 desirna：上游的 -e/--exchange（默认 100）。给 1 则内层每步"
+                         "就回主循环，预算分辨率变细。0 = 不传，保持原文配置（参考列）")
+    ap.add_argument("--sd-sample-size", type=int, default=0,
+                    help="仅 samplingdesign：上游的 --sample_size / -k（默认 2500）。"
+                         "给 50 则同一预算跑 200 步而不是 4 步。"
+                         "0 = 不传，保持原文配置（参考列）")
     ap.add_argument("--ids", default="")
     ap.add_argument("--max-length", type=int, default=0)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
-    global FPS
+    global FPS, SD_SAMPLE_SIZE, DESIRNA_EXCHANGE, DESIRNA_DIR
     FPS = load_fps()
+    SD_SAMPLE_SIZE = args.sd_sample_size
+    DESIRNA_EXCHANGE = args.desirna_exchange
+    DESIRNA_DIR = os.path.abspath(args.desirna_dir) if args.desirna_dir else ""
+    if DESIRNA_DIR and not os.path.isfile(os.path.join(DESIRNA_DIR, "DesiRNA.py")):
+        return print(f"--desirna-dir 里没有 DesiRNA.py: {DESIRNA_DIR}") or 2
+    if SD_SAMPLE_SIZE and args.method != "samplingdesign":
+        return print(f"--sd-sample-size 只对 samplingdesign 有意义，当前 --method={args.method}") or 2
+    if DESIRNA_EXCHANGE and args.method != "desirna":
+        return print(f"--desirna-exchange 只对 desirna 有意义，当前 --method={args.method}") or 2
 
     import rnaenv
     rnaenv.pin_env()
@@ -446,6 +602,29 @@ def main():
     runner = RUNNERS[args.method]
     n_done = n_cens = 0
     t_start = time.time()
+    # 排他锁：两个进程同时写同一个 --out 会产生**撕裂行**（两条记录交织在一行）。
+    # 实测受害者 results/campaignV2/desirna_v2_B10000/seed0_chunk0.jsonl —— 该文件
+    # 本该是 ids 1–20，第 8 行却是 `{"id": 8, "puzzle_nam{"id": 97, ...`，
+    # id 97 属于 chunk4（ids 81–100）。坏行吃掉了 ids 8–11，那个 seed 只剩 87/100 题。
+    #
+    # 怎么发生的：slurm/51_campaign_v3.sbatch 的输出名由 **array 下标**算出
+    #   SEED=$((TASK/N_CHUNKS))  CI=$((TASK%N_CHUNKS))  STEM=.../seed${SEED}_chunk${CI}
+    # 而题号 IDS 可以从外部单独给（补跑超时 chunk 用）。两者不联动，所以
+    # 「给了 IDS 但没给 STEM_SUFFIX」就会让补跑的任务写进原 chunk 的文件。
+    # 脚本注释里要求手动把原产物挪走 —— 手动防线挡不住，所以这里加机械的一道。
+    #
+    # 非阻塞锁 + 立即报错，而不是等待：两个写同一文件的任务本身就是配置错误，
+    # 排队等它只会把错误变成「跑完了但数据是混的」。
+    _lockfd = os.open(args.out + ".lock", os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        import fcntl
+        fcntl.flock(_lockfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print(f"❌ 另一个进程正在写 {args.out}\n"
+              f"   两个任务写同一个输出会产生撕裂行（见本函数注释）。\n"
+              f"   如果这是补跑，给 51_campaign_v3.sbatch 设 STEM_SUFFIX 换个文件名。",
+              file=sys.stderr)
+        return 9
     with open(args.out, "w") as out:
         for p in puzzles:
             wd = os.path.join(work_root, f"p{p['id']}")
@@ -474,8 +653,18 @@ def main():
             out.flush()
             n_done += 1
             n_cens += bool(res.get("censored"))
+            # 打印优先用可信字段：budget_fired_at（闸触发点）> fold_budget_shared
+            # （跨进程共享计数）> fold_budget_used（各 pid 周期落盘加总，多进程方法
+            # 下实测低报 30%，DesiRNA 上甚至退化成「进程数 × 常数」）。
+            # 监控时看到的那个数必须是真的，否则人会按假数判断要不要掐掉作业。
+            _f = next((res[k] for k in ("budget_fired_at", "fold_budget_shared",
+                                        "fold_budget_used") if res.get(k)), None)
+            _src = next((s for k, s in (("budget_fired_at", "fired"),
+                                        ("fold_budget_shared", "shared"),
+                                        ("fold_budget_used", "dumps"))
+                         if res.get(k)), "-")
             print(f"[{args.method}/{args.bench}/s{args.seed}] id={p['id']} "
-                  f"L={p['length']} folds={res.get('fold_budget_used')} "
+                  f"L={p['length']} folds={_f}({_src}) "
                   f"wall={res.get('wall_sec')}s stop={res.get('stop_reason')}", flush=True)
             # 工作目录很占地方（SAMFEO 单题能写出 9 MB），跑完就清
             shutil.rmtree(wd, ignore_errors=True)

@@ -36,6 +36,30 @@ import rnaenv  # noqa: E402
 ALPHABET = set("ACGU")
 
 
+class PGreaterThanOne(ValueError):
+    """p(y*|x) > 1。概率不可能大于 1，所以这是**两个 API 工作在不同结构空间**的信号，
+    不是浮点误差。
+
+    已知成因（baseline_fix_spec §C-3）：Rfam-Taneda 的 id 16 / 23 内环分别有 83 和 67 个
+    未配对碱基，超过 ViennaRNA 的 `MAXLOOP = 30` —— Zuker DP **不枚举**这些环，
+    所以它们不在配分函数 Z 里，而 `eval_structure` 照常给出一个能量。
+    分子算了一个分母里没有的状态 → 比值可以 > 1。
+
+    为什么必须报错而不是静默写入：这个数会一路流进 p 的几何均值（主聚合量），
+    一条 p=1.0001 不会让任何人察觉，但它意味着那道题的 p 整列都没有定义。
+    """
+
+    def __init__(self, p, target, seq):
+        self.p, self.target, self.seq = p, target, seq
+        super().__init__(f"p_target={p!r} > 1；长度 {len(target)}，"
+                         f"序列前 20 位 {seq[:20]}")
+
+
+# `p == 1.0` 是良性的浮点边界，断言必须容忍：实测出现在「全点靶标 + 全 A 序列」
+# 这类只有一个可及结构的情形（Eterna 第 22 题），此时 Z 里确实只有目标这一项。
+P_TOL = 1e-9
+
+
 def _mfe_structures(fc, e_mfe: float):
     """δ=0 的 subopt 给出所有达到 MFE 的结构（含退化）。"""
     try:
@@ -127,6 +151,10 @@ def verify_one(target: str, seq: str, want_umfe: bool = True,
     except Exception:
         ned = None
 
+    # baseline_fix_spec §A-1 #4 / §C-3：p > 1 一律报错，不静默写入。
+    if p_target is not None and p_target > 1 + P_TOL:
+        raise PGreaterThanOne(p_target, target, seq)
+
     umfe_determined = umfe_res is not None
     if umfe_res is None:
         mfe_hit = target_at_mfe
@@ -183,20 +211,42 @@ def main(argv=None) -> int:
     ap.add_argument("--umfe-timeout", type=float, default=20.0,
                     help="单条序列的 uMFE 枚举时限（秒）；超时记为未判定。0 = 不判 uMFE")
     ap.add_argument("--max-length", type=int, default=0, help=">0 时跳过超长序列")
+    ap.add_argument("--exclude-ids", default="",
+                    help="逗号分隔的题号，跳过不验证。Rfam-Taneda 要用 16,23"
+                         "（见 PGreaterThanOne 的说明）")
     ap.add_argument("--provenance", default="", help="同时写出环境留痕 json")
     args = ap.parse_args(argv)
 
     rnaenv.pin_env()
-    n_ok = n_umfe = n_tot = n_undet = 0
+    exclude = {int(x) for x in args.exclude_ids.split(",") if x.strip()} if args.exclude_ids else set()
+    if exclude:
+        print(f"[verify] 按 --exclude-ids 排除题号 {sorted(exclude)}")
+    n_ok = n_umfe = n_tot = n_undet = n_skip = 0
+    pgt1 = []
     with open(args.out, "w") as out:
         for row in _read_rows(args.inp):
             tgt = row.get(args.target_key, "")
             seq = row.get(args.seq_key, "")
             if args.max_length and len(tgt) > args.max_length:
                 continue
-            res = verify_one(tgt, seq, want_umfe=not args.no_umfe,
-                             umfe_timeout=0.0 if args.no_umfe else args.umfe_timeout)
-            res["id"] = row.get(args.id_key)
+            rid = row.get(args.id_key)
+            try:
+                if exclude and int(rid) in exclude:
+                    n_skip += 1
+                    continue
+            except (TypeError, ValueError):
+                pass
+            # p > 1 不静默写入（#4），但也不让一条坏行把几小时的批量验证带走：
+            # 抓住 → 如实标记该行 → 最后以非零退出码收场，并在 stderr 列出全部坏行。
+            try:
+                res = verify_one(tgt, seq, want_umfe=not args.no_umfe,
+                                 umfe_timeout=0.0 if args.no_umfe else args.umfe_timeout)
+            except PGreaterThanOne as e:
+                pgt1.append((rid, row.get("seed"), e.p, len(tgt)))
+                res = {"length": len(tgt), "valid_seq": True, "p_gt_one": True,
+                       "p_target_raw": e.p, "note": "p>1：目标结构不在配分函数的结构空间里",
+                       "mfe_hit": None, "umfe_hit": None, "p_target": None}
+            res["id"] = rid
             for k in ("method", "variant", "seed", "source", "budget", "trial",
                       "benchmark", "benchmarks", "gen_engine", "puzzle_name",
                       "success_reported", "time_reported", "fold_calls_used",
@@ -213,9 +263,20 @@ def main(argv=None) -> int:
             n_umfe += bool(res.get("umfe_hit"))
             n_undet += (not res.get("umfe_determined", True))
     print(f"verified {n_tot} designs: MFE {n_ok}, uMFE {n_umfe}, "
-          f"uMFE 未判定 {n_undet} -> {args.out}")
+          f"uMFE 未判定 {n_undet}"
+          + (f"，按 --exclude-ids 跳过 {n_skip}" if n_skip else "")
+          + f" -> {args.out}")
     if args.provenance:
         rnaenv.write_provenance(args.provenance, {"input": os.path.abspath(args.inp), "n": n_tot})
+    if pgt1:
+        print(f"\n🚨 {len(pgt1)} 条 p > 1，已逐行标 p_gt_one 且 p_target 置空：", file=sys.stderr)
+        for rid, sd, p, ln in pgt1[:50]:
+            print(f"  题={rid} seed={sd} 长度={ln} p={p!r}", file=sys.stderr)
+        if len(pgt1) > 50:
+            print(f"  …另有 {len(pgt1) - 50} 条", file=sys.stderr)
+        print("这些题的 p 整列都没有定义（见 PGreaterThanOne 的说明），"
+              "要么排除该题，要么别用 p 做聚合。", file=sys.stderr)
+        return 3
     return 0
 
 

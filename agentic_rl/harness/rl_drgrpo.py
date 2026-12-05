@@ -165,7 +165,9 @@ def episode_reward(e, args, md, counter) -> dict:
     #    修法：对**没给出任何候选的轮次**收一笔固定代价，让不作为严格劣于
     #    任何合法尝试。idle_cost=0 可复现本次塌缩。
     n_idle = sum(1 for c in cands if c is None)
-    R = sum(r_turns) - args.idle_cost * n_idle
+    r_shape = sum(r_turns)
+    c_idle = args.idle_cost * n_idle
+    R = r_shape - c_idle
     solved = e.solved_at is not None
     if solved:
         R += args.alpha_mfe
@@ -174,14 +176,26 @@ def episode_reward(e, args, md, counter) -> dict:
     # 差设计的共最优结构数是天文量级，会把判定挂死（3270 条里有若干条 20 分钟出不来）。
     # RL 早期的 rollout 产出的正是这类差设计，所以把它放进 reward 回路等于给训练
     # 装一个随机挂死点。uMFE 只在**事后评测**里算（带超时），不进 reward。
-    R -= args.lam * e.sess.charged
-    R -= args.beta * e.sess.n_malformed
-    if getattr(e, "truncated", False):          # DAPO Overlong Shaping：软惩罚，不给硬 0
-        R -= args.overlong_pen
+    c_budget = args.lam * e.sess.charged
+    c_mal = args.beta * e.sess.n_malformed
+    c_long = args.overlong_pen if getattr(e, "truncated", False) else 0.0
+    R -= c_budget
+    R -= c_mal
+    R -= c_long          # DAPO Overlong Shaping：软惩罚，不给硬 0
     return {"R": R, "r_turns": r_turns, "logp": logp, "ned": ned,
             "solved": solved, "charged": e.sess.charged,
             "n_malformed": e.sess.n_malformed,
             "baseline_logp": base_lp, "n_idle": n_idle,
+            # 🚨 逐项分解：reward 有 5 项，哪一项在主导**必须由日志回答**，不靠推理。
+            #    2026-12-04 一天里有四次「局部论证合理、全局地形相反」的误判，
+            #    根源都是在没有分解的情况下猜是哪一项造成的塌缩。
+            "term_shaping": r_shape,        # Σ telescoping（唯一的正项来源）
+            "term_bonus": (args.alpha_mfe if solved else 0.0),
+            "cost_idle": c_idle,            # idle_cost × 空转轮数
+            "cost_budget": c_budget,        # λ × 策略自己花的折叠
+            "cost_malformed": c_mal,        # β × 非法次数
+            "cost_overlong": c_long,        # 截断的软惩罚
+            "gave_candidate": any(c is not None for c in cands),
             "final_logp": (logp[-1] if logp else LOG_P_MIN)}
 
 
@@ -298,7 +312,19 @@ def main() -> int:
                          "10 步内 charged=0、24 条 eval 只有 1 条给候选、logp 停在地板）。"
                          "默认 0.25：比 β·1=0.5 的单次非法惩罚小，所以"
                          "「试一下但写错」仍优于「不试」，而「不试」严格劣于「写对」。")
-    ap.add_argument("--logp-weight", type=float, default=1.0)
+    ap.add_argument("--logp-weight", type=float, default=1.0,
+                    help="telescoping 里 Δlog p 的权重 w；(1-w) 给 -ΔNED。"
+                         "⚠️ 默认 1.0 = **纯 log p**，于是 §6.4「早期阶段的辅助信号」"
+                         "那一路从未被启用 —— 2026-12-04 的全部跑都是这个口径，"
+                         "而实测表明 2B 在 pairs 条件下能产出的序列 p 几乎全在 "
+                         "1e-20 地板以下 → shaping 恒为 0 → 奖励在策略真正活动的"
+                         "区域里完全平坦、没有梯度。用 --logp-ramp 启用 §6.4 的斜坡。")
+    ap.add_argument("--logp-ramp", type=float, default=0.0,
+                    help="§6.4：w 从 0 线性升到 1，在前这么大比例的训练步内升完。"
+                         "0 = 不用斜坡（保持 --logp-weight 不变）。"
+                         "§6.4 原话：『训练前 ~20% 用 -(ned_{t+1}-ned_t)·scale，"
+                         "之后切到 log p；或者 w 从 0 线性升到 1』。"
+                         "设 0.2 即照它的建议。NED 需要 compute_bpp=1，reward 侧已是。")
     ap.add_argument("--ned-scale", type=float, default=10.0)
     # --- 优化
     ap.add_argument("--lr", type=float, default=1e-6)
@@ -403,6 +429,24 @@ def main() -> int:
                                 for c in T.parse_tool_calls(m_["content"])]
             e.truncated = any(len(t["gen_ids"]) >= a.max_new_tokens for t in e.trace)
         rs = [episode_reward(e, a, md, counter) for e in eps]
+        # 🚨 生成长度必须单独记。2026-12-04 观察到 空转轮 3.58→2.88、charged→0、
+        #    输出整体变短，提示塌缩可能是**长度塌缩**而非语义塌缩：
+        #    早期大多数 rollout 的 advantage 为负，更新压低它们包含的所有 token，
+        #    而这些 rollout 几乎都是长篇啰嗦 → 策略整体变短，
+        #    而「写出一条 30–70 nt 的序列」恰好是长输出，被连带压掉。
+        #    这两种解释对协议方的含义完全不同（一个是 reward 问题，一个是优化问题），
+        #    所以必须用数据分开，而不是靠推理。
+        for e, x in zip(eps, rs):
+            x["gen_tokens"] = sum(len(t["gen_ids"]) for t in e.trace)
+            x["gen_turns"] = len(e.trace)
+            # 🚨 熵塌缩指标。2026-12-04 实测：5 步内生成长度腰斩（1153→579 tok）、
+            #    候选归零、组内方差归零、R 区间收成单点 —— 四件同时发生，
+            #    更像策略整体收敛到又短又确定的分布（熵塌缩），
+            #    而不是「学会了不尝试」。而 DAPO 本该防这个的 Clip-Higher 在我们这里
+            #    几乎没生效（clip_frac 0.001~0.017，ratio 贴近 1），
+            #    §6.2 又规定 entropy_coeff=0.0 —— 没有任何反熵塌缩的力。
+            #    不记这个指标就无法把「熵塌缩」和「学会不尝试」分开。
+            x["first_turn_ids"] = tuple(e.trace[0]["gen_ids"][:64]) if e.trace else ()
         # 是不是在抄 prompt 里给它的 seed —— 这条必须跟着一起报。
         # 🚨 scaffold=pairs/none 时 prompt 里没有序列，e.seed 是 None，
         #    这个计数**在构造上恒为 0** —— 必须报成 n/a 而不是 0/N，
@@ -420,25 +464,68 @@ def main() -> int:
                "charged_mean": sum(x["charged"] for x in rs) / len(rs),
                "echo_seed": echo, "n_first_seq": have,
                "baseline_potential": a.baseline_potential,
-               "idle_cost": a.idle_cost,
+               "idle_cost": a.idle_cost, "logp_weight": a.logp_weight,
                "idle_turns_mean": sum(x["n_idle"] for x in rs) / len(rs),
+               **{k: sum(x[k] for x in rs) / len(rs) for k in
+                  ("term_shaping", "term_bonus", "cost_idle", "cost_budget",
+                   "cost_malformed", "cost_overlong")},
+               "n_gave": sum(1 for x in rs if x["gave_candidate"]),
+               "gen_tokens_mean": sum(x["gen_tokens"] for x in rs) / len(rs),
+               "gen_tokens_per_turn": (sum(x["gen_tokens"] for x in rs)
+                                       / max(1, sum(x["gen_turns"] for x in rs))),
+               # 给出候选的 vs 没给的，生成长度分别是多少 ——
+               # 若「给候选」那组明显更长，则压制它等于压制长输出
+               "gen_tok_gave": (sum(x["gen_tokens"] for x in rs if x["gave_candidate"])
+                                / max(1, sum(1 for x in rs if x["gave_candidate"]))),
+               "gen_tok_idle": (sum(x["gen_tokens"] for x in rs if not x["gave_candidate"])
+                                / max(1, sum(1 for x in rs if not x["gave_candidate"]))),
+               # 不同的首轮输出占比：1.0 = 每条都不同，1/n = 全部相同（完全确定）
+               "distinct_frac": len({x["first_turn_ids"] for x in rs}) / max(1, len(rs)),
+               # 给出候选 vs 没给出候选 两组的 R 均值 —— 直接回答「尝试值不值」
+               "R_gave": (sum(x["R"] for x in rs if x["gave_candidate"])
+                          / max(1, sum(1 for x in rs if x["gave_candidate"]))),
+               "R_idle": (sum(x["R"] for x in rs if not x["gave_candidate"])
+                          / max(1, sum(1 for x in rs if not x["gave_candidate"]))),
                "baseline_logp_mean": sum(x["baseline_logp"] for x in rs) / len(rs),
                "final_logp_mean": sum(x["final_logp"] for x in rs) / len(rs)}
         logf.write(json.dumps({"eval": row}) + "\n")
         logf.flush()
-        print(f"[eval@{tag}] 固定 {row['n']} 条: R={row['R_mean']:+8.3f} "
+        print(f"[eval@{tag}] w={row['logp_weight']:.2f} 固定 {row['n']} 条: R={row['R_mean']:+8.3f} "
               f"[{row['R_min']:+.2f},{row['R_max']:+.2f}]  solved={row['solved']}  "
               f"malformed={row['malformed_mean']:.2f}  "
               f"抄seed={(str(echo) + '/' + str(have)) if echo is not None else 'n/a(无脚手架序列)'}"
               f"  给出候选={have}/{row['n']}  空转轮={row['idle_turns_mean']:.2f}"
               f"  logp={row['final_logp_mean']:+.2f}"
+              f"\n              分解: shaping={row['term_shaping']:+.3f} "
+              f"bonus={row['term_bonus']:+.3f} -idle={row['cost_idle']:.3f} "
+              f"-budget={row['cost_budget']:.3f} -malformed={row['cost_malformed']:.3f} "
+              f"-overlong={row['cost_overlong']:.3f}"
+              f"\n              尝试值不值: 给了候选的 R={row['R_gave']:+.3f} "
+              f"（n={row['n_gave']}） vs 没给的 R={row['R_idle']:+.3f} "
+              f"（n={row['n'] - row['n_gave']}）→ "
+              f"{'尝试更优' if row['R_gave'] > row['R_idle'] else '**不尝试更优**'}"
+              f"\n              生成长度: 全体 {row['gen_tokens_mean']:.0f} tok/episode "
+              f"（{row['gen_tokens_per_turn']:.0f}/轮） | 给了候选的 {row['gen_tok_gave']:.0f} "
+              f"vs 没给的 {row['gen_tok_idle']:.0f}"
+              f"  | 首轮输出相异率 {row['distinct_frac']:.2f}"
+              f"（1.0=各不相同，{1.0/max(1,row['n']):.2f}=全同）"
               f"（基线 logp={row['baseline_logp_mean']:+.2f}，口径="
               f"{a.baseline_potential}；baseline=seed 时 R>0 才算超过脚手架）")
         return row
 
+    # 🚨 step0 评测必须用斜坡**起点**的 w，否则它和后续评测不是同一个 reward 定义。
+    #    第一版把 evaluate("step0") 放在训练循环之前、w 还是默认 1.0，
+    #    于是 step0 用纯 log p、step10 之后用斜坡值，两者不可比（2026-12-04 实测发现）。
+    if a.logp_ramp > 0:
+        a.logp_weight = 0.0
     evaluate("step0")
 
+    w0 = a.logp_weight
     for step in range(a.steps):
+        if a.logp_ramp > 0:
+            # §6.4 的线性斜坡。evaluate() 也读 a.logp_weight，所以在这里改它，
+            # 保证训练与评测同口径（否则评测会用另一个 reward 定义）。
+            a.logp_weight = min(1.0, step / max(1e-9, a.logp_ramp * a.steps))
         if a.time_budget_sec and time.perf_counter() - t_start > a.time_budget_sec:
             print(f"[rl] 时间预算用完，停在 step {step}")
             break

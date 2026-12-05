@@ -138,9 +138,42 @@ def solve_one(target: str, budget: int, mode: str, rng: random.Random, init: str
     return best
 
 
+# ---------------------------------------------------------------- RNG 修法（opt-in）
+# ViennaRNA 的 urn() 在**首次使用时由库自己按时间（+pid）播种**，所以同一条命令
+# 两次独立启动给不同结果（2026-12-04 实测 1/40 逐字节相同）。RNA.init_rand(seed)
+# 把基准状态钉死。**默认关闭**：权威批是在没有这一行的情况下跑出来的，
+# 打开它会改变数值，绝不能让它悄悄生效。
+INIT_RAND_SEED = None
+
+
+def _maybe_init_rand():
+    """在**每个**真正调用 inverse_fold 的进程里播一次（含 fork 出来的 worker）。
+
+    不能只在父进程播：fork 会复制父进程那一刻的 rand_xsubi，于是所有子进程
+    共享同一条随机流 —— 这正是 2026-11-29 那次探针得出「全新进程可复现」这个
+    错误结论的原因。
+
+    🚨 必须同时认环境变量 `RNAINV_INIT_RAND`：权威批的 RNAinverse **不走本文件的
+    main()**，而是由 run_campaign_v2.run_rnainverse() 直接调 solve_one_bounded()。
+    那条路径上模块全局 INIT_RAND_SEED 永远是 None，只做 --init-rand 这个开关
+    会是**空操作**（2026-12-04 第一次做验证实验就栽在这里）。
+
+    返回实际用的种子（None = 没播），好让调用方写进 provenance。
+    """
+    seed = INIT_RAND_SEED
+    if seed is None:
+        v = os.environ.get("RNAINV_INIT_RAND", "").strip()
+        if v:
+            seed = int(v)
+    if seed is not None:
+        RNA.init_rand(seed)
+    return seed
+
+
 def _solve_worker(target, budget, mode, seed, init, q):
     import rnaenv as _re
     _re.pin_env()
+    _maybe_init_rand()          # fork 之后、调 inverse_fold 之前
     foldcount.install()
     q.put(solve_one(target, budget, mode, random.Random(seed), init))
 
@@ -154,6 +187,7 @@ def solve_one_bounded(target: str, budget: int, mode: str, seed: int, init: str,
     超时就记成在 timeout 处右删失（censored），而不是让一道题吃掉整个作业。
     """
     if timeout <= 0:
+        _maybe_init_rand()      # 不走子进程的分支也要播
         return solve_one(target, budget, mode, random.Random(seed), init)
     ctx = multiprocessing.get_context("fork")
     q = ctx.Queue()
@@ -190,6 +224,11 @@ def main() -> int:
     ap.add_argument("--budget", type=int, default=100_000, help="每题折叠调用上限")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--init", choices=["random", "cg"], default="random")
+    ap.add_argument("--init-rand", type=int, default=-1,
+                    help="给 ViennaRNA 的 C 层 RNG 播种（RNA.init_rand）。"
+                         "-1 = 不播（默认，与权威批一致）。"
+                         "⚠️ 打开它会改变数值：权威批是在没有这一行的情况下跑的，"
+                         "不要用它去补权威批的格子。")
     ap.add_argument("--ids", default="", help="逗号分隔，只跑这些题号")
     ap.add_argument("--max-length", type=int, default=0)
     ap.add_argument("--puzzle-timeout", type=float, default=600.0,
@@ -198,6 +237,10 @@ def main() -> int:
 
     rnaenv.pin_env()
     foldcount.install()
+    # 把 opt-in 的播种值放到模块全局：fork 出来的 worker 继承它，
+    # 然后在子进程里各自调一次 RNA.init_rand（见 _maybe_init_rand 的注释）。
+    global INIT_RAND_SEED
+    INIT_RAND_SEED = None if args.init_rand < 0 else args.init_rand
     rng = random.Random(args.seed)
     only = {int(x) for x in args.ids.split(",") if x.strip()} if args.ids else None
 
@@ -225,6 +268,7 @@ def main() -> int:
                 "method": f"rnainverse_{args.mode}",
                 "variant": f"init={args.init}",
                 "seed": args.seed,
+                "init_rand": args.init_rand,      # -1 = 没播种（权威批口径）
                 "budget": args.budget,
                 **{k: res.get(k) for k in ("mfe_hit", "dist", "restarts", "fold_calls_used",
                                        "fold_calls_counted", "fold_calls_estimated",
@@ -242,6 +286,7 @@ def main() -> int:
     print(f"[rnainverse_{args.mode}] 生成侧自判命中 {n_solved}/{n}（权威数字来自 harness/verify.py 重验证）")
     foldcount.dump(args.out.replace(".jsonl", ".counts.json"),
                    {"method": f"rnainverse_{args.mode}", "seed": args.seed, "budget": args.budget,
+                    "init_rand": args.init_rand,
                     "env": rnaenv.provenance()})
     return 0
 
