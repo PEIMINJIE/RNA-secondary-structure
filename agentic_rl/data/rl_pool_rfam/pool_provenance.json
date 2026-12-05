@@ -1,0 +1,297 @@
+{
+  "bench_union_unique": 1292,
+  "benchmarks_excluded": {
+    "archiveii": {
+      "n": 1144,
+      "path": "data/archiveii/archiveii1144.jsonl",
+      "sha256": "256a4b7efb2581a1a0bb316a83c567808eda6498cf4076f91ad9768e3b98140d"
+    },
+    "taneda29": {
+      "n": 29,
+      "path": "data/taneda/taneda29.jsonl",
+      "sha256": "6c44353b36d7146b5631b92b00df089cb6b0bb335a0750a01abeee9ffe3b559d"
+    },
+    "v1": {
+      "n": 100,
+      "path": "data/eterna100/eterna100_v1.jsonl",
+      "sha256": "7bad82ba0f91a40b95ad54aa9eb4bfc5bdf053874d4816bf28a6d890d8bde6b8"
+    },
+    "v2": {
+      "n": 100,
+      "path": "data/eterna100/eterna100_v2.jsonl",
+      "sha256": "b16d76891f36c5a3cc684a66aa779c9c7ec87badf405ad37a4cd916919175e65"
+    }
+  },
+  "conda_env": null,
+  "dangles": 2,
+  "energy_params": "Turner2004 (ViennaRNA 2.x default, 显式 params_load_RNA_Turner2004)",
+  "exclusion_table": {
+    "accessions": [
+      "RF00001",
+      "RF00002",
+      "RF00005",
+      "RF00009",
+      "RF00010",
+      "RF00011",
+      "RF00017",
+      "RF00023",
+      "RF00024",
+      "RF00025",
+      "RF00028",
+      "RF00029",
+      "RF00030",
+      "RF00114",
+      "RF00169",
+      "RF00177",
+      "RF00233",
+      "RF00373",
+      "RF00382",
+      "RF00383",
+      "RF00480",
+      "RF00555",
+      "RF00556",
+      "RF00557",
+      "RF00558",
+      "RF00559",
+      "RF01050",
+      "RF01065",
+      "RF01074",
+      "RF01075",
+      "RF01076",
+      "RF01077",
+      "RF01079",
+      "RF01084",
+      "RF01085",
+      "RF01088",
+      "RF01090",
+      "RF01093",
+      "RF01094",
+      "RF01097",
+      "RF01098",
+      "RF01101",
+      "RF01502",
+      "RF01570",
+      "RF01577",
+      "RF01708",
+      "RF01768",
+      "RF01785",
+      "RF01790",
+      "RF01792",
+      "RF01833",
+      "RF01834",
+      "RF01835",
+      "RF01836",
+      "RF01837",
+      "RF01838",
+      "RF01839",
+      "RF01840",
+      "RF01841",
+      "RF01842",
+      "RF01843",
+      "RF01849",
+      "RF01850",
+      "RF01851",
+      "RF01852",
+      "RF01854",
+      "RF01855",
+      "RF01856",
+      "RF01857",
+      "RF01959",
+      "RF01960",
+      "RF01998",
+      "RF01999",
+      "RF02001",
+      "RF02003",
+      "RF02004",
+      "RF02005",
+      "RF02012",
+      "RF02357",
+      "RF02462",
+      "RF02540",
+      "RF02541",
+      "RF02542",
+      "RF02543",
+      "RF02544",
+      "RF02545",
+      "RF02546",
+      "RF02547",
+      "RF02554",
+      "RF02555",
+      "RF03126",
+      "RF03127",
+      "RF03128",
+      "RF03129",
+      "RF03130",
+      "RF03131",
+      "RF03132",
+      "RF03133",
+      "RF03134",
+      "RF03135",
+      "RF03136",
+      "RF03137",
+      "RF03138",
+      "RF03139",
+      "RF03140",
+      "RF03141",
+      "RF03142",
+      "RF03143",
+      "RF03144",
+      "RF03151",
+      "RF03156",
+      "RF03157",
+      "RF03158",
+      "RF03161",
+      "RF04183",
+      "RF04321",
+      "RF04333",
+      "RF04334",
+      "RF04336",
+      "RF04355",
+      "RF04356",
+      "RF04357",
+      "RF04358",
+      "RF04359"
+    ],
+    "file": "exclusion_table.tsv",
+    "n_families": 124
+  },
+  "family_cap": null,
+  "filters": {
+    "dup_seq_within_family": 10306,
+    "dup_structure_within_family": 13209,
+    "out_of_window": 2400,
+    "over_family_cap": 0,
+    "too_many_ambiguous": 35,
+    "trivial": 56
+  },
+  "folds_used": {
+    "mfe": 79016
+  },
+  "gates": {
+    "gate_exact": 1,
+    "gate_family": 17633,
+    "gate_near_dup": 42,
+    "near_dup_threshold": 0.1
+  },
+  "harness_git": "2e3bbf5",
+  "host": "96ee34c61e52",
+  "jobs": 128,
+  "kT_kcal_per_mol": 0.6163207755023825,
+  "length_hist": [
+    {
+      "bench_equal_weight_pct": 7.1,
+      "bin": "30-50",
+      "n": 2278,
+      "pct": 3.47
+    },
+    {
+      "bench_equal_weight_pct": 7.4,
+      "bin": "50-70",
+      "n": 13005,
+      "pct": 19.79
+    },
+    {
+      "bench_equal_weight_pct": 18.1,
+      "bin": "70-100",
+      "n": 23186,
+      "pct": 35.29
+    },
+    {
+      "bench_equal_weight_pct": 36.5,
+      "bin": "100-150",
+      "n": 16605,
+      "pct": 25.27
+    },
+    {
+      "bench_equal_weight_pct": 6.9,
+      "bin": "150-200",
+      "n": 5770,
+      "pct": 8.78
+    },
+    {
+      "bench_equal_weight_pct": 4.5,
+      "bin": "200-250",
+      "n": 2857,
+      "pct": 4.35
+    },
+    {
+      "bench_equal_weight_pct": 2.1,
+      "bin": "250-300",
+      "n": 1066,
+      "pct": 1.62
+    },
+    {
+      "bench_equal_weight_pct": 14.8,
+      "bin": "300-400",
+      "n": 786,
+      "pct": 1.2
+    },
+    {
+      "bench_equal_weight_pct": 2.6,
+      "bin": "400-451",
+      "n": 155,
+      "pct": 0.24
+    }
+  ],
+  "length_stats": {
+    "max": 449,
+    "mean": 107.4,
+    "median": 89.0,
+    "min": 30
+  },
+  "length_window": [
+    30,
+    450
+  ],
+  "n_dev": 286,
+  "n_families": 4039,
+  "n_families_dev": 19,
+  "n_train": 65422,
+  "noLonelyPairs": 0,
+  "pinned": true,
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "pool": "rl_pool_rfam",
+  "python": "3.11.17",
+  "rfam_n_families": 4227,
+  "rfam_version": "15.1",
+  "rna_version": "2.8.0",
+  "seed": 0,
+  "slurm_job": null,
+  "source_files": {
+    "Rfam.seed.gz": {
+      "bytes": 5928432,
+      "sha256": "41f014f4ab5628620935f089b1bb77987ebc162fda7c72bff368a32c9cccabac"
+    },
+    "archiveii1144.txt": {
+      "bytes": 122080,
+      "sha256": "b2a5ea104cab99d0f7e0ae4b8a1c38c80cca75c3e9e2e083a6771cf1d5352ce2"
+    },
+    "clan.txt.gz": {
+      "bytes": 8929,
+      "sha256": "92f8e35c8f7fea9f52d028418e5b933b275682b98ced791eaf23bf7af2415438"
+    },
+    "clan_membership.txt.gz": {
+      "bytes": 1685,
+      "sha256": "2f199aaaa0a1e340145acb8fa20639427d1c0a38f4dedce29901888f222afbec"
+    },
+    "eterna100_puzzles.tsv": {
+      "bytes": 96092,
+      "sha256": "71147b94c1762a3c8fe93f59e87b53b6292b1c3b9367ce22d5a9c7c6b4736ef6"
+    },
+    "family.txt.gz": {
+      "bytes": 378804,
+      "sha256": "5662343d24b6f8dab566977fabebeb9df4bbec47fb8991400749fc642f03df69"
+    },
+    "rf27.txt": {
+      "bytes": 5011,
+      "sha256": "7a84547bf06dfdcd0b8b780d0dd6e1b7f1ccf3bfeba06b14618e9fe48ee98f40"
+    },
+    "rf29.txt": {
+      "bytes": 5593,
+      "sha256": "5de902150d2de073d2055f69a53219ea99334bf7acd8534b6b3bd559871d2f9d"
+    }
+  },
+  "spec": "RNA 训练靶标池构建规格（Rfam 天然序列）, Dec 5 2026",
+  "temperature_C": 37.0,
+  "wall_seconds": 58.0
+}

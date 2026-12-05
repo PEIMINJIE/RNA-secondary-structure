@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Hydra / verl 的运行日志目录（每次跑都新建一个带时间戳的子目录）
+outputs/
+
+# 训练产物：日志、checkpoint、rollout dump。体积大且不可复用，不进库。
+agentic_rl/runs/
+
+# 指向 /root/models 的本地软链接，含真实模型名，不进库
+agentic_rl/models/
+agentic_sft/models/
+
+# 临时
+*.tmp
+*.swp
+.DS_Store

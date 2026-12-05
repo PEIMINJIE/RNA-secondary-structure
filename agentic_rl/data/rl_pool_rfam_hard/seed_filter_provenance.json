@@ -1,0 +1,36 @@
+{
+  "source_pool": "/root/RNA-secondary-structure/agentic_rl/data/rl_pool_rfam",
+  "criterion": "mfe_hit (energy equality), same as verify.py",
+  "why": "REPORT_agentic_rl.md §7.9: 不过滤则最优策略是复述脚手架，组内无方差",
+  "env": {
+    "rna_version": "2.8.0",
+    "energy_params": "Turner2004 (ViennaRNA 2.x default, 显式 params_load_RNA_Turner2004)",
+    "temperature_C": 37.0,
+    "dangles": 2,
+    "noLonelyPairs": 0,
+    "kT_kcal_per_mol": 0.6163207755023825,
+    "pinned": true,
+    "python": "3.11.17",
+    "host": "96ee34c61e52",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "conda_env": null,
+    "slurm_job": null,
+    "harness_git": "2e3bbf5"
+  },
+  "splits": {
+    "train": {
+      "n_in": 65422,
+      "n_kept": 21652,
+      "keep": 21652,
+      "seed_solvable": 43765,
+      "seed_p_pathological": 5
+    },
+    "dev": {
+      "n_in": 286,
+      "n_kept": 114,
+      "keep": 114,
+      "seed_solvable": 172,
+      "seed_p_pathological": 0
+    }
+  }
+}

@@ -1,0 +1,125 @@
+rfam_acc	rfam_id	rna_type	routes	why	description
+RF00001	5S_rRNA	Gene; rRNA;	seed_acc+clan+text	规格起点：5S rRNA; 与 RF00001 同属 clan CL00113（5S_rRNA）; 关键词 5S, ribosomal	5S ribosomal RNA
+RF00002	5_8S_rRNA	Gene; rRNA;	text	关键词 ribosomal	5.8S ribosomal RNA
+RF00005	tRNA	Gene; tRNA;	seed_acc+clan+text	规格起点：tRNA; 与 RF00005 同属 clan CL00001（tRNA）; 关键词 tRNA	tRNA
+RF00009	RNaseP_nuc	Gene; ribozyme;	clan+text	与 RF00010 同属 clan CL00002（RNaseP）; 关键词 RNase P	Nuclear RNase P
+RF00010	RNaseP_bact_a	Gene; ribozyme;	seed_acc+clan+text	规格起点：RNase P; 与 RF00010 同属 clan CL00002（RNaseP）; 关键词 RNase P	Bacterial RNase P class A
+RF00011	RNaseP_bact_b	Gene; ribozyme;	seed_acc+clan+text	规格起点：RNase P; 与 RF00010 同属 clan CL00002（RNaseP）; 关键词 RNase P	Bacterial RNase P class B
+RF00017	Metazoa_SRP	Gene;	seed_acc+clan+text	规格起点：SRP; 与 RF00017 同属 clan CL00003（SRP）; 关键词 SRP, signal recognition	Metazoan signal recognition particle RNA
+RF00023	tmRNA	Gene;	seed_acc+clan+text	规格起点：tmRNA; 与 RF00005 同属 clan CL00001（tRNA）; 关键词 tmRNA	transfer-messenger RNA
+RF00024	Telomerase-vert	Gene;	text	关键词 telomerase	Vertebrate telomerase RNA
+RF00025	Telomerase-cil	Gene;	text	关键词 telomerase	Ciliate telomerase RNA
+RF00028	Intron_gpI	Intron;	seed_acc+text	规格起点：Group I intron; 关键词 group I intron	Group I catalytic intron
+RF00029	Intron_gpII	Intron;	seed_acc+text	规格起点：Group II intron; 关键词 group II intron	Group II catalytic intron
+RF00030	RNase_MRP	Gene; ribozyme;	clan	与 RF00010 同属 clan CL00002（RNaseP）	RNase MRP
+RF00114	S15	Cis-reg; leader;	text	关键词 ribosomal	Ribosomal S15 leader
+RF00169	Bacteria_small_SRP	Gene;	seed_acc+clan+text	规格起点：SRP; 与 RF00017 同属 clan CL00003（SRP）; 关键词 SRP, signal recognition	Bacterial small signal recognition particle RNA
+RF00177	SSU_rRNA_bacteria	Gene; rRNA;	text	关键词 SSU, ribosomal	Bacterial small subunit ribosomal RNA
+RF00233	Tymo_tRNA-like	Cis-reg;	text	关键词 tRNA	Tymovirus/Pomovirus/Furovirus tRNA-like 3' UTR element
+RF00373	RNaseP_arch	Gene; ribozyme;	clan+text	与 RF00010 同属 clan CL00002（RNaseP）; 关键词 RNase P	Archaeal RNase P
+RF00382	DnaX	Cis-reg; frameshift_element;	text	关键词 ribosomal	DnaX ribosomal frameshifting element
+RF00383	IS1222_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	Insertion sequence IS1222 ribosomal frameshifting element
+RF00480	HIV_FE	Cis-reg; frameshift_element;	text	关键词 ribosomal	HIV Ribosomal frameshift signal
+RF00555	L13_leader	Cis-reg; leader;	text	关键词 ribosomal	Ribosomal protein L13 leader
+RF00556	L19_leader	Cis-reg; leader;	text	关键词 ribosomal	Ribosomal protein L19 leader
+RF00557	L10_leader	Cis-reg; leader;	text	关键词 ribosomal	Ribosomal protein L10 leader
+RF00558	L20_leader	Cis-reg; leader;	text	关键词 ribosomal	Ribosomal protein L20 leader
+RF00559	L21_leader	Cis-reg; leader;	text	关键词 ribosomal	Ribosomal protein L21 leader
+RF01050	Sacc_telomerase	Gene;	text	关键词 telomerase	Saccharomyces telomerase
+RF01065	23S-methyl	Cis-reg;	text	关键词 23S	23S methyl RNA motif
+RF01074	RF_site1	Cis-reg; frameshift_element;	text	关键词 ribosomal	Putative RNA-dependent RNA polymerase ribosomal frameshift site
+RF01075	TLS-PK1	Cis-reg;	text	关键词 tRNA	Pseudoknot of tRNA-like structure
+RF01076	RF_site2	Cis-reg; frameshift_element;	text	关键词 ribosomal	Polymerase ribosomal frameshift site
+RF01077	TLS-PK2	Cis-reg;	text	关键词 tRNA	Pseudoknot of tRNA-like structure
+RF01079	RF_site3	Cis-reg; frameshift_element;	text	关键词 ribosomal	Putative RNA-dependent RNA polymerase ribosomal frameshift site
+RF01084	TLS-PK3	Cis-reg;	text	关键词 tRNA	Pseudoknot of tRNA-like structure
+RF01085	TLS-PK4	Cis-reg;	text	关键词 tRNA	Pseudoknot of tRNA-like structure
+RF01088	TLS-PK5	Cis-reg;	text	关键词 tRNA	Pseudoknot of tRNA-like structure
+RF01090	RF_site4	Cis-reg; frameshift_element;	text	关键词 ribosomal	Edr gene ribosomal frameshift signal
+RF01093	RF_site5	Cis-reg; frameshift_element;	text	关键词 ribosomal	Ma3 gene ribosomal frameshift signal
+RF01094	RF_site6	Cis-reg; frameshift_element;	text	关键词 ribosomal	Polymerase ribosomal frameshift site
+RF01097	RF_site8	Cis-reg; frameshift_element;	text	关键词 ribosomal	Gag/pro ribosomal frameshift site
+RF01098	RF_site9	Cis-reg; frameshift_element;	text	关键词 ribosomal	Gag/pro ribosomal frameshift site
+RF01101	TLS-PK6	Cis-reg;	text	关键词 tRNA	Pseudoknot of tRNA-like structure
+RF01502	Fungi_SRP	Gene;	clan+text	与 RF00017 同属 clan CL00003（SRP）; 关键词 SRP, signal recognition	Fungal signal recognition particle RNA
+RF01570	Dictyostelium_SRP	Gene;	clan+text	与 RF00017 同属 clan CL00003（SRP）; 关键词 SRP, signal recognition	Dictyostelium signal recognition particle
+RF01577	RNase_P	Gene; ribozyme;	clan	与 RF00010 同属 clan CL00002（RNaseP）	Plasmodium RNase_P
+RF01708	L17DE	Cis-reg;	text	关键词 ribosomal	L17 ribosomal protein downstream element
+RF01768	flavi_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	ribosomal frameshift site
+RF01785	blv_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	ribosomal frameshift site
+RF01790	htlv_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	ribosomal frameshift site
+RF01792	eiav_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	ribosomal frameshift site
+RF01833	astro_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	ribosomal frameshift site
+RF01834	fiv_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	ribosomal frameshift site
+RF01835	HIV_FS2	Cis-reg; frameshift_element;	text	关键词 ribosomal	ribosomal frameshift site
+RF01836	weev_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	ribosomal frameshift site
+RF01837	toga_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	togavirus ribosomal frameshift element
+RF01838	sobemo_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	sobemovirus ribosomal frameshift elemental
+RF01839	eeev_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	eastern equine encephalitis ribosomal frameshift element
+RF01840	ovine_lenti_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	ribosomal frameshift element
+RF01841	veev_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	venezuelan equine encephalitis virus ribosomal frameshift element
+RF01842	mycoplasma_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	mycoplasma ribosomal frameshift element
+RF01843	neisseria_FSE	Cis-reg; frameshift_element;	text	关键词 ribosomal	neiserria ribosomal frameshift element
+RF01849	alpha_tmRNA	Gene;	clan+text	与 RF00005 同属 clan CL00001（tRNA）; 关键词 tmRNA	Alphaproteobacteria transfer-messenger RNA
+RF01850	beta_tmRNA	Gene;	clan+text	与 RF00005 同属 clan CL00001（tRNA）; 关键词 tmRNA	Betaproteobacteria transfer-messenger RNA
+RF01851	cyano_tmRNA	Gene;	clan+text	与 RF00005 同属 clan CL00001（tRNA）; 关键词 tmRNA	Cyanobacteria transfer-messenger RNA
+RF01852	tRNA-Sec	Gene; tRNA;	clan+text	与 RF00005 同属 clan CL00001（tRNA）; 关键词 tRNA	Selenocysteine transfer RNA
+RF01854	Bacteria_large_SRP	Gene;	clan+text	与 RF00017 同属 clan CL00003（SRP）; 关键词 SRP, signal recognition	Bacterial large signal recognition particle RNA
+RF01855	Plant_SRP	Gene;	clan+text	与 RF00017 同属 clan CL00003（SRP）; 关键词 SRP, signal recognition	Plant signal recognition particle RNA
+RF01856	Protozoa_SRP	Gene;	clan+text	与 RF00017 同属 clan CL00003（SRP）; 关键词 SRP, signal recognition	Protozoan signal recognition particle RNA
+RF01857	Archaea_SRP	Gene;	clan+text	与 RF00017 同属 clan CL00003（SRP）; 关键词 SRP, signal recognition	Archaeal signal recognition particle RNA
+RF01959	SSU_rRNA_archaea	Gene; rRNA;	text	关键词 SSU, ribosomal	Archaeal small subunit ribosomal RNA
+RF01960	SSU_rRNA_eukarya	Gene; rRNA;	text	关键词 SSU, ribosomal	Eukaryotic small subunit ribosomal RNA
+RF01998	group-II-D1D4-1	Intron;	text	关键词 group II intron	Group II catalytic intron D1-D4-1
+RF01999	group-II-D1D4-2	Intron;	text	关键词 group II intron	Group II catalytic intron D1-D4-2
+RF02001	group-II-D1D4-3	Intron;	text	关键词 group II intron	Group II catalytic intron D1-D4-3
+RF02003	group-II-D1D4-4	Intron;	text	关键词 group II intron	Group II catalytic intron D1-D4-4
+RF02004	group-II-D1D4-5	Intron;	text	关键词 group II intron	Group II catalytic intron D1-D4-5
+RF02005	group-II-D1D4-6	Intron;	text	关键词 group II intron	Group II catalytic intron D1-D4-6
+RF02012	group-II-D1D4-7	Intron;	text	关键词 group II intron	Group II catalytic intron D1-D4-7
+RF02357	RNaseP-T	Gene; ribozyme;	clan	与 RF00010 同属 clan CL00002（RNaseP）	RNaseP truncated form
+RF02462	Telomerase_Asco	Gene;	text	关键词 telomerase	Ascomycota telomerase RNA
+RF02540	LSU_rRNA_archaea	Gene; rRNA;	text	关键词 LSU, ribosomal	Archaeal large subunit ribosomal RNA
+RF02541	LSU_rRNA_bacteria	Gene; rRNA;	text	关键词 LSU, ribosomal	Bacterial large subunit ribosomal RNA
+RF02542	SSU_rRNA_microsporidia	Gene; rRNA;	text	关键词 SSU, ribosomal	Microsporidia small subunit ribosomal RNA
+RF02543	LSU_rRNA_eukarya	Gene; rRNA;	text	关键词 LSU, ribosomal	Eukaryotic large subunit ribosomal RNA
+RF02544	mt-tmRNA	Gene;	clan+text	与 RF00005 同属 clan CL00001（tRNA）; 关键词 tmRNA	Mitochondrion-encoded tmRNA
+RF02545	SSU_trypano_mito	Gene; rRNA;	text	关键词 SSU, ribosomal	Trypanosomatid mitochondrial small subunit ribosomal RNA
+RF02546	LSU_trypano_mito	Gene; rRNA;	text	关键词 LSU, ribosomal	Trypanosomatid mitochondrial large subunit ribosomal RNA
+RF02547	mtPerm-5S	Gene; rRNA;	clan+text	与 RF00001 同属 clan CL00113（5S_rRNA）; 关键词 5S	Permuted mitochondrial genome encoded 5S rRNA
+RF02554	ppoRNA	Gene; rRNA;	text	关键词 5S	mt-5S-like P. polycephalum
+RF02555	hveRNA	Gene; rRNA;	text	关键词 5S	mt-5S-like H. vermiformis
+RF03126	L20-Deltaproteobacteria	Cis-reg; leader;	text	关键词 ribosomal	L20-Deltaproteobacteria ribosomal protein leader
+RF03127	L13-Bacteroidia	Cis-reg; leader;	text	关键词 ribosomal	L13-Bacteroidia ribosomal protein leader
+RF03128	L31-Coriobacteria	Cis-reg; leader;	text	关键词 ribosomal	L31-Coriobacteria ribosomal protein leader
+RF03129	L31-Corynebacteriaceae	Cis-reg; leader;	text	关键词 ribosomal	L31-Corynebacteriaceae ribosomal protein leader
+RF03130	L19-Flavobacteria	Cis-reg; leader;	text	关键词 ribosomal	L19-Flavobacteria ribosomal protein leader
+RF03131	L25-Gammaproteobacteria	Cis-reg; leader;	text	关键词 ribosomal	L25-Gammaproteobacteria ribosomal protein leader
+RF03132	L17-Actino-Proteobacteria	Cis-reg; leader;	text	关键词 ribosomal	L17-Actino-Proteobacteria ribosomal protein leader
+RF03133	S4-Fusobacteriales	Cis-reg; leader;	text	关键词 ribosomal	S4-Fusobacteriales ribosomal protein leader
+RF03134	S6-S18-Chlorobi	Cis-reg; leader;	text	关键词 ribosomal	S6-S18-Chlorobi ribosomal protein leader
+RF03135	L4-Archaeoglobi	Cis-reg; leader;	text	关键词 ribosomal	L4-Archaeoglobi ribosomal protein leades
+RF03136	S10-Clostridia	Cis-reg; leader;	text	关键词 ribosomal	S10-Clostridia ribosomal protein leader
+RF03137	S15-Methanomicrobia	Cis-reg; leader;	text	关键词 ribosomal	S15-Methanomicrobia ribosomal protein leader
+RF03138	S16-Flavobacteria	Cis-reg; leader;	text	关键词 ribosomal	S16-Flavobacteria ribosomal protein leader
+RF03139	S4-Bacteroidia	Cis-reg; leader;	text	关键词 ribosomal	S4-Bacteroidia ribosomal protein leader
+RF03140	S4-Clostridia	Cis-reg; leader;	text	关键词 ribosomal	S4-Clostridia ribosomal protein leader
+RF03141	S4-Flavobacteria	Cis-reg; leader;	text	关键词 ribosomal	S4-Flavobacteria ribosomal protein leader
+RF03142	L2-Alphaproteobacteria	Cis-reg; leader;	text	关键词 ribosomal	L2-Alphaproteobacteria ribosomal protein leader
+RF03143	S15-Halobacteria	Cis-reg; leader;	text	关键词 ribosomal	S15-Halobacteria ribosomal protein leader
+RF03144	eL15-Euryarchaeota	Cis-reg; leader;	text	关键词 ribosomal	eL15-Euryarchaeota ribosomal protein leader
+RF03151	cyano-S1	Cis-reg; leader;	text	关键词 ribosomal	Cyanobacterial ribosomal protein S1 leader
+RF03156	L31-Firmicutes	Cis-reg; leader;	text	关键词 ribosomal	L31-Firmicutes ribosomal protein leader
+RF03157	L31-Gammaproteobacteria	Cis-reg; leader;	text	关键词 ribosomal	L31-Gammaproteobacteria ribosomal protein leader
+RF03158	L31-Actinobacteria	Cis-reg; leader;	text	关键词 ribosomal	L31-Actinobacteria ribosomal protein leader
+RF03161	S15-Flavobacteria	Cis-reg; leader;	text	关键词 ribosomal	S15-Flavobacteria ribosomal protein leader
+RF04183	Bacteroidales_small_SRP	Gene;	clan+text	与 RF00017 同属 clan CL00003（SRP）; 关键词 SRP	Bacteroidales small SRP
+RF04321	tmRNA_permuted	Gene;	text	关键词 tmRNA	permuted transfer-messenger RNA
+RF04333	Plastid-ycf3	Intron;	text	关键词 group II intron	Plastid-ycf3 group II-D1 intron
+RF04334	Plastid-rpl16	Intron;	text	关键词 group II intron	Plastid-rpl16 group II-D1 intron
+RF04336	Plastid-petD	Intron;	text	关键词 group II intron	Plastid-petD group II-D5 intron
+RF04355	Plastid-atpF	Intron;	text	关键词 group II intron	Plastid-atpF group II-D1 intron
+RF04356	Plastid-ndhA-ndhB-1	Intron;	text	关键词 group II intron	Plastid-ndhA-ndhB-1 group II-D5 intron
+RF04357	Plastid-ndhA-ndhB-2	Intron;	text	关键词 group II intron	Plastid-ndhA-ndhB-2 group II-D5 intron
+RF04358	Plastid-ndhA-ndhB-3	Intron;	text	关键词 group II intron	Plastid-ndhA-ndhB-3 group II-D5 intron
+RF04359	Plastid-GIID1-clpP	Intron;	text	关键词 group II intron	Plastid group II-D1 clpP intron

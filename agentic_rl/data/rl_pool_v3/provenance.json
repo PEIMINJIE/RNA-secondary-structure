@@ -1,0 +1,68 @@
+{
+  "rna_version": "2.8.0",
+  "energy_params": "Turner2004 (ViennaRNA 2.x default, 显式 params_load_RNA_Turner2004)",
+  "temperature_C": 37.0,
+  "dangles": 2,
+  "noLonelyPairs": 0,
+  "kT_kcal_per_mol": 0.6163207755023825,
+  "pinned": true,
+  "python": "3.11.17",
+  "host": "96ee34c61e52",
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "conda_env": null,
+  "slurm_job": null,
+  "harness_git": "2e3bbf5",
+  "n_train": 3000,
+  "n_dev": 192,
+  "seed": 20261204,
+  "grammar_frac": 0.65,
+  "length_dist": [
+    [
+      [
+        30,
+        80
+      ],
+      0.4
+    ],
+    [
+      [
+        80,
+        150
+      ],
+      0.4
+    ],
+    [
+      [
+        150,
+        400
+      ],
+      0.2
+    ]
+  ],
+  "drop_seed_solvable": true,
+  "sources": [
+    "uniform_random",
+    "synthetic_grammar"
+  ],
+  "real_target_sources_used": [],
+  "stats": {
+    "trivial": 17,
+    "dup": 6,
+    "bench_collision": 0,
+    "tries": 4440,
+    "drop_seed_solvable": 1225,
+    "src_uniform_random": 605,
+    "src_synthetic_grammar": 2587
+  },
+  "folds_used": {
+    "mfe": 5955
+  },
+  "bench_overlap_recheck": {
+    "v2": 0,
+    "v1": 0,
+    "taneda29": 0,
+    "taneda27": 0,
+    "archiveii": 0
+  },
+  "n_checked": 3192
+}
