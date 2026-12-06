@@ -21,7 +21,13 @@
 #  1) 杀训练要用 `ray stop --force`，不能 pkill -f main_ppo —— 后者只杀父进程，
 #     Ray 起的 vLLM engine 会变孤儿并继续抱着 85% 显存，下一次启动就报
 #     "Free memory on device cuda:0 (16.78/139.8 GiB) ... less than desired (0.85, 118.83 GiB)"。
-#  2) 跑着的时候别改这个脚本 —— bash 增量读文件，会按旧偏移读到行中间执行出垃圾。
+#  2) multi_turn.format 必须是 qwen3_coder，不能用默认的 hermes。
+#     hermes 按 JSON 解析 <tool_call> 里的内容，而 Qwen3.5 的模板发的是 XML
+#     (<function=fold><parameter=sequence>)，于是每个调用都报
+#     "Failed to decode tool call: Expecting value: line 2 column 1" 并被整条丢掉 ——
+#     工具实际上全程没生效，但训练照跑不报错（2026-12-06 smoke6 踩到）。
+#     verl 的 Qwen3XMLToolParser docstring 明写支持 qwen3_coder/qwen3.5。
+#  3) 跑着的时候别改这个脚本 —— bash 增量读文件，会按旧偏移读到行中间执行出垃圾。
 set -euo pipefail
 PKG=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(dirname "$PKG")
@@ -127,6 +133,7 @@ python -m verl.trainer.main_ppo \
   actor_rollout_ref.rollout.tensor_model_parallel_size=1 \
   actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu="$MICRO_BS" \
   actor_rollout_ref.rollout.multi_turn.enable=True \
+  actor_rollout_ref.rollout.multi_turn.format="${TOOL_FORMAT:-qwen3_coder}" \
   actor_rollout_ref.rollout.multi_turn.max_assistant_turns="$MAX_TURNS" \
   actor_rollout_ref.rollout.multi_turn.max_parallel_calls="$MAX_PARALLEL" \
   actor_rollout_ref.rollout.multi_turn.max_tool_response_length="$MAX_TOOL_RESP" \
