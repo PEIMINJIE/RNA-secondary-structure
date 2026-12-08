@@ -204,8 +204,12 @@ def tool_schemas() -> list[dict]:
 #    所以这版把三件事写死：先给候选再诊断、推理最多一句、长度必须正好 L。
 SYSTEM_TEXT = (
     "You design RNA sequences. Given a target secondary structure in dot-bracket "
-    "notation, find a sequence over A, C, G, U whose minimum free energy fold is "
+    "notation, find a sequence over A, C, G, U whose minimum free energy (MFE) fold is "
     "exactly that structure.\n"
+    "Scoring: if the MFE fold of your final sequence is not the target, the score is 0. "
+    "If it is, the score is p(target | sequence), the probability of the target in the "
+    "Boltzmann ensemble (0 to 1). So reaching the target MFE is necessary but not the end: "
+    "a higher p is better (the ensemble tool measures p).\n"
     "Rules of thumb that work: a paired position must be complementary to its partner "
     "(G-C is strongest, then A-U, then G-U); fill unpaired positions with A.\n"
     "Procedure: FIRST write a full candidate sequence of exactly the right length, THEN "
@@ -437,8 +441,17 @@ class ToolSession:
         missing = [p for p in pairs_of(self.target) if p not in got_pairs]
         head = (f"<fold> bpd={bpd} dG_target={e_t:+.2f} dG_mfe={e_mfe:+.2f} "
                 f"gap={e_t - e_mfe:+.2f}")
-        if bpd == 0:
-            return head + " SOLVED: the MFE fold is exactly the target </fold>"
+        # 命中判据与 verl_rna/reward.py 一致：能量相等（共最优时结构串可以不同），不是 bpd==0。
+        # 🚨 2026-12-08：原来这里返回「SOLVED: the MFE fold is exactly the target」——
+        #    但 reward 是 p(target|seq)，MFE 命中只是拿到非零分。实测（Qwen4-35B 649 条）
+        #    161/161 条看到 SOLVED 就直接交卷、没有一条去优化 p，全部轨迹只调了 4 次 ensemble。
+        #    所以命中时只陈述事实 + 提示得分口径，不再说「解决了」。标记串 MFE_HIT 供旧 harness 识别。
+        if abs(e_t - e_mfe) < 1e-6:
+            note = "" if bpd == 0 else (f" (a different structure ties at the same energy, "
+                                         f"bpd={bpd})")
+            return (head + " MFE_HIT: the target is a minimum free energy structure of this "
+                    f"sequence{note}. Score = p(target|sequence), the probability of the target "
+                    "in the Boltzmann ensemble; measure it with ensemble and try to raise it. </fold>")
         lines = [head, "       got   " + spaced(s_mfe),
                  "       target_pairs_not_formed  " +
                  (" ".join(f"({a},{b})" for a, b in missing[:40]) or "none")]

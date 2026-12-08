@@ -231,7 +231,7 @@ class Episode:
         for c in calls:
             out = self.sess.call(c["name"], c["arguments"])
             results.append({"name": c["name"], "result": out})
-            if "SOLVED" in out and self.solved_at is None:
+            if "MFE_HIT" in out and self.solved_at is None:
                 self.solved_at = len(self.turns)
         for r in results:
             self.messages.append({"role": "tool", "name": r["name"], "content": r["result"]})
@@ -368,7 +368,7 @@ _SCRIPT = [
     "Rank two candidates first.\n<tool_call>\n<function=energy_of>\n<parameter=sequences>\n"
     "{C1}\n{C2}\n</parameter>\n<parameter=structure>\n{T}\n</parameter>\n</function>\n</tool_call>",
     "<tool_call>\n<function=ensemble>\n<parameter=sequence>\n{C1}\n</parameter>\n</function>\n</tool_call>",
-    # fold 会判出 SOLVED → episode 在这一轮结束，后面的脚本不会执行
+    # fold 会判出 MFE_HIT → episode 在这一轮结束，后面的脚本不会执行
     "<tool_call>\n<function=fold>\n<parameter=sequence>\n{C1}\n</parameter>\n</function>\n</tool_call>",
 ]
 

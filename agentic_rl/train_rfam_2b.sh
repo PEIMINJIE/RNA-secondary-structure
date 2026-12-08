@@ -61,16 +61,10 @@ GEN_BS=${GEN_BS:-$((TRAIN_BS * 3 / 2))}
 MICRO_BS=${MICRO_BS:-1}                   # 8192+ token 的序列，每卡一条
 SP=${SP:-2}                               # ulysses sequence parallel，切长序列
 
-# ---- 预算假设自检（reward 在轨迹结束时数花费，不在工具层切断，前提是预算不会触发）
-BUDGET=${BUDGET:-30}
-python - "$MAX_TURNS" "$MAX_PARALLEL" "$BUDGET" <<'PY'
-import sys
-t, p, b = int(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3])
-worst = t * p * 1.0
-assert worst < b, (f"最坏花费 {worst} ≥ budget {b}：工具层没有切断，预算会失效。"
-                   f"把 max_turns/max_parallel 调小，或改成共享 ToolSession 并在工具层切断。")
-print(f"[check] 最坏花费 {worst} mfe-等效 < budget {b} ✅ 预算不会触发，reward 侧记账口径成立")
-PY
+# ---- 折叠预算：暂不约束（2026-12-08 决定：先把模型练好，同预算可比性以后再说）。
+#   原来这里断言 max_turns × max_parallel × 1.0 < budget(30)，保证工具层不切断也不会超预算。
+#   现在工具层仍不切断（tools.py budget=None），花费只记在 reward 的日志字段 charged 里，不影响分数。
+#   以后要恢复同预算对比：在 verl_rna/tools.py 里按轨迹共享 ToolSession 并在工具层切断。
 
 [ -f "$DATA/train.parquet" ] || python -I "$PKG/harness/make_verl_parquet.py" \
   --pool "$PKG/data/rl_pool_rfam" --out "$DATA" --max-struct-len "$MAX_STRUCT_LEN"
