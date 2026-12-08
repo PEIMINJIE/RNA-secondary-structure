@@ -12,7 +12,6 @@
 | `gen_agentic.py` | 多轮 agent loop：工具、截断、长度预算与 verl `ToolAgentLoop` 逐条对齐；reward 直接调 `verl_rna/reward.py`，并用 Qwen3.5-2B 模板重渲染、按 2B token 截断（与 RL 同口径） |
 | `analyze.py` | 丢组率（与 verl `replay_buffer.py` 同判据：组内 reward std==0）、长度、终止原因、按靶标长度分档 |
 | `export_sft.py` | 筛出 solved 且未截断的轨迹，导出 `messages + tools`（Qwen3.5 模板可直接用） |
-| `runs/examples/` | 三条完整轨迹样例（旧 prompt，fold 仍返回 SOLVED） |
 
 ## 环境
 

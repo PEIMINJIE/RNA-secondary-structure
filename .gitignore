@@ -20,5 +20,6 @@ agentic_sft/models/
 *.swp
 .DS_Store
 
-# sft_gen 的生成结果（体积大，可由 gen_agentic.py 重跑）；样例在 runs/examples/
+# sft_gen 的生成结果（体积大，可由 gen_agentic.py 重跑）
 agentic_rl/sft_gen/runs/*.jsonl
+agentic_rl/sft_gen/runs/examples/
