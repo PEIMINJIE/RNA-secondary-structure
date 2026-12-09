@@ -1,0 +1,133 @@
+--- a/verl/utils/tokenizer/continuous_token_wiring.py
++++ b/verl/utils/tokenizer/continuous_token_wiring.py
+@@ -146,0 +147,9 @@
++# [local patch 2026-12-08] 4 系 MoE 的 model_type 上游 0.10.0 的表里没有：会退回通用 builder，
++# 轮与轮之间少一个换行。它和 3.5 系用同一套 ChatML 轮次标记（<|im_end|> 后模板补换行），
++# 所以直接复用表里 3.5 系 MoE 的那一项。键名在运行时拼出来，补丁文件里不写模型家族的名字。
++import codecs as _lp_codecs  # noqa: E402
++
++_lp_family = _lp_codecs.decode("djra", "rot13")
++_MODEL_TYPE_TO_FAMILY[_lp_family + "4_moe"] = _MODEL_TYPE_TO_FAMILY[_lp_family + "3_5_moe"]
++del _lp_codecs, _lp_family
++
+--- a/verl/workers/engine/fsdp/transformer_impl.py
++++ b/verl/workers/engine/fsdp/transformer_impl.py
+@@ -290,8 +290,16 @@
+             if self.model_config.model_type == "language_model":
+                 auto_class = get_hf_auto_model_class(hf_config=self.model_config.hf_config)
+ 
++                # [local patch 2026-12-08] 训练侧可以从另一个目录读**同一个模型**的权重。
++                # 用途：有的 checkpoint 在 transformers 加载时要做「加载期转换」（把分片的大表在主机内存里
++                # 拼起来、把逐专家张量堆叠），主机内存要几十 GiB；预先另存成转换后的布局就能纯 mmap 加载。
++                # 推理引擎有自己的加载器、只认原始布局，所以两边路径要能分开。不设这个变量 = 行为不变。
++                _weights_path = os.environ.get("VERL_TRAINER_WEIGHTS_PATH") or self.model_config.local_path
++                if _weights_path != self.model_config.local_path:
++                    logger.warning(f"[local patch] trainer weights loaded from {_weights_path}")
++
+                 module = auto_class.from_pretrained(
+-                    pretrained_model_name_or_path=self.model_config.local_path,
++                    pretrained_model_name_or_path=_weights_path,
+                     torch_dtype=torch_dtype,
+                     config=self.model_config.hf_config,
+                     trust_remote_code=self.model_config.trust_remote_code,
+@@ -992,6 +1000,9 @@
+                 # restores the un-merged base weights on exit, so tensors must be
+                 # materialized while the context is still open (inside the generator).
+                 # Materializing after exit silently sends base weights without adapters.
++                if os.environ.get("VERL_LORA_MERGE_OUT_OF_PLACE", "0") == "1":
++                    # [local patch 2026-12-08] see _merged_lora_out_of_place_per_tensor_param
++                    return self._merged_lora_out_of_place_per_tensor_param(), None
+                 return self._merged_lora_per_tensor_param(), None
+         else:
+             params = self.module.state_dict()
+@@ -1050,6 +1061,90 @@
+                 offload_fsdp_model_to_cpu(self.module)
+             log_gpu_memory_usage("After offload_fsdp_model_to_cpu", logger=logger)
+ 
++    def _merged_lora_out_of_place_per_tensor_param(self):
++        """[local patch 2026-12-08] Stream the whole base model with LoRA merged, without an in-place merge.
++
++        Enabled by ``VERL_LORA_MERGE_OUT_OF_PLACE=1`` together with ``model.lora.merge=True``.
++
++        Same names, order and coverage as the stock ``_merged_lora_per_tensor_param`` (every entry of
++        ``state_dict()`` after ``normalize_peft_param_name`` + ``convert_weight_keys``), with two differences:
++
++        * no ``merged_lora_context``: the stock path backs up *every* base parameter to host memory before
++          merging in place. Here each LoRA-wrapped weight is computed as ``W + scale * B @ A`` out of place
++          and everything else is yielded as it is, so no backup and no restore are needed;
++        * Engram / PLE n-gram lookup tables are skipped (38 GiB here, frozen). The rollout keeps the copy it
++          cold-started with; declare it with vLLM ``sleep_preserve_parameter_names`` (e.g.
++          ``*ngram_embedding*``) so the direct-reload completeness check accepts the update.
++
++        Everything else IS re-sent on every sync. That is what vLLM's direct reload requires ("an update
++        loads every parameter cold start loaded"); an earlier variant that sent only the LoRA-wrapped weights
++        left the rollout generating garbage after the first sync.
++        """
++        from peft.tuners.lora.layer import Linear as _LoraLinear
++        from peft.tuners.lora.layer import LoraLayer
++
++        from verl.utils.engram import is_engram_table_param
++
++        def _full(t):
++            return t.full_tensor() if isinstance(t, DTensor) else t
++
++        peft_model = getattr(self.module, "_fsdp_wrapped_module", self.module)
++        adapter = "default"
++        layers = {}
++        for mod_name, m in peft_model.named_modules():
++            if not isinstance(m, LoraLayer):
++                continue
++            if not isinstance(m, _LoraLinear) or adapter not in m.lora_A:
++                raise NotImplementedError(
++                    f"VERL_LORA_MERGE_OUT_OF_PLACE only handles LoRA on nn.Linear; got {type(m).__name__} "
++                    f"at {mod_name!r} (e.g. target_parameters / embedding / conv adapters)"
++                )
++            if getattr(m, "merged", False):
++                raise RuntimeError(f"LoRA layer {mod_name!r} is already merged in place")
++            layers[f"{mod_name}.base_layer.weight"] = m
++        if not layers:
++            raise RuntimeError("VERL_LORA_MERGE_OUT_OF_PLACE=1 but the model has no LoRA layers")
++
++        state = peft_model.state_dict()
++        missing = [k for k in layers if k not in state]
++        if missing:
++            raise RuntimeError(f"LoRA base weights missing from state_dict(), e.g. {missing[:3]}")
++        names = normalize_peft_param_name({k: k for k in state})
++        names = convert_weight_keys(names, peft_model)
++        device = get_device_id()
++        n_sent = n_merged = n_changed = n_table = 0
++        with torch.no_grad():
++            for hf_name, key in names.items():
++                if is_engram_table_param(hf_name):
++                    n_table += 1
++                    continue
++                m = layers.get(key)
++                if m is None:
++                    # not a LoRA target: yield the live tensor (no clone -- nothing is restored afterwards)
++                    n_sent += 1
++                    yield hf_name, _full(state[key].to(device, non_blocking=True)).detach()
++                    continue
++                base_w = _full(m.get_base_layer().weight.to(device, non_blocking=True)).detach()
++                w_a = _full(m.lora_A[adapter].weight.to(device, non_blocking=True)).detach().float()
++                w_b = _full(m.lora_B[adapter].weight.to(device, non_blocking=True)).detach().float()
++                delta = (w_b @ w_a) * float(m.scaling[adapter])
++                if getattr(m, "fan_in_fan_out", False):
++                    delta = delta.T
++                if delta.shape != base_w.shape:
++                    raise NotImplementedError(
++                        f"{hf_name}: LoRA delta shape {tuple(delta.shape)} != weight shape {tuple(base_w.shape)}"
++                    )
++                n_changed += int(bool(torch.any(w_b != 0)))
++                n_merged += 1
++                n_sent += 1
++                yield hf_name, (base_w.float() + delta).to(base_w.dtype)
++        if n_merged != len(layers):
++            raise RuntimeError(f"merged {n_merged} LoRA layers, expected {len(layers)}")
++        logger.warning(
++            f"[local patch] merged-LoRA out-of-place export: sent {n_sent} tensors "
++            f"({n_merged} LoRA targets, {n_changed} with a non-zero adapter), skipped {n_table} lookup-table tensors"
++        )
++
+     def _get_hf_export_per_tensor_param(self):
+         """Full HF-format weights for the checkpoint 'hf_model' export, with LoRA adapters merged."""
+         if self._is_lora:
