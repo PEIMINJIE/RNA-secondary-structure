@@ -8,7 +8,7 @@
 #     正确性：env/verify/qw35_varlen_equiv.py（SP=1/2 均 PASS，阴性对照 FAIL）。ATTN_IMPL=torch_varlen 是备选后端。
 #   - 思考模式：Qwen3.5 没有 reasoning_effort，只有 enable_thinking（默认开）。THINKING=0 关。
 # 2026-12-10 定下的默认值（不用再传）：SP=2、ROLLOUT_TP=1、TRAIN_BS=128、MINI_BS=32、PPO_MAX_TOKEN_LEN=98304、
-#   MTP_K=4、GPU_MEM_UTIL=0.9、STEPS=272（≈1 epoch）、SAVE_FREQ=10。说明见 agentic_rl/RUN_qwen35_35b.md。
+#   MTP_K=4、GPU_MEM_UTIL=0.9、STEPS=272（≈1 epoch）、SAVE_FREQ=20。说明见 agentic_rl/RUN_qwen35_35b.md。
 # 正式跑：OUT=agentic_rl/runs/<名字> bash agentic_rl/train_rfam_qw35_lora.sh
 # 冒烟：  OUT=agentic_rl/runs/<名字> SMOKE=1 TRAIN_BS=8 MINI_BS=4 STEPS=1 SAVE_FREQ=-1 bash agentic_rl/train_rfam_qw35_lora.sh
 # ============================================================================================================
@@ -225,9 +225,9 @@ export TRAIN_BS=${TRAIN_BS:-128}
 export MINI_BS=${MINI_BS:-32}       # 2026-12-10：128 组 / 32 组 = 一步 update 4 次
 export LR=${LR:-1e-5}
 # 正式跑的步数：每步抽 GEN_BS = 1.5×TRAIN_BS = 192 道题，训练集 52216 道 → 1 个 epoch ≈ 272 步（实测一步约 45 分钟）。
-# 存档只存 LoRA adapter（很小），默认每 10 步一次；中断后同一个 OUT 重跑会自动从最新存档续跑（trainer.resume_mode=auto）。
+# 存档只存 LoRA adapter（很小），默认每 20 步一次（和测试同步）；中断后同一个 OUT 重跑会自动从最新存档续跑（trainer.resume_mode=auto）。
 export STEPS=${STEPS:-272}
-export SAVE_FREQ=${SAVE_FREQ:-10}
+export SAVE_FREQ=${SAVE_FREQ:-20}
 # 测试：开训前跑一次，之后每 20 步一次，4 个 benchmark（data/verl_test，由 harness/make_test_parquet.py 生成）：
 #   Eterna100 V1（100 题）、Eterna100 V2（100）、Taneda27（27）、ArchiveII（1144），共 1371 题，每题 1 条，贪心解码。
 #   每个集合单独出指标：val-core/test/<集合名>/reward/mean@1（= 平均 p），以及 val-aux/test/<集合名>/solved/mean@1（命中率）。

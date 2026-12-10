@@ -41,7 +41,7 @@ grep -a "step:1 " /root/logs/qw35_smoke.log | tr ' ' '\n' | grep -E "timing_s/(g
 | 每步题数 | 128 题 × 8 条 = 1024 条 | `TRAIN_BS` / `ROLLOUT_N` | DAPO 过滤整组同分的题，每步实际抽 192 题（`GEN_BS` = 1.5 × 128） |
 | mini batch | 32 题 | `MINI_BS` | 一步更新 4 次 |
 | 步数 | 272 步（约 1 个 epoch） | `STEPS` | |
-| 存档 | 每 10 步存一次，只存 LoRA adapter | `SAVE_FREQ` | |
+| 存档 | 每 20 步存一次（和测试同步），只存 LoRA adapter，存在 `OUT/ckpt/global_step_<N>/` | `SAVE_FREQ` / `MAX_CKPT_KEEP` | 默认不删旧存档；`MAX_CKPT_KEEP=3` 只留最近 3 个 |
 | **测试** | **开训前跑一次，之后每 20 步一次** | `VAL_BEFORE` / `TEST_FREQ` | 4 个 benchmark，见第 4 节 |
 | LoRA | rank 32，alpha 64，all-linear，学习率 1e-5 | `LORA_RANK` / `LORA_ALPHA` / `LR` | |
 | 多轮协议 | 最多 100 轮，回复最多 20000 token（含工具返回），开思考模式 | `MAX_TURNS` / `MAX_RESPONSE` / `THINKING` | |
