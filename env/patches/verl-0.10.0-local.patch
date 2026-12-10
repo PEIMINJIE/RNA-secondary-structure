@@ -1,6 +1,933 @@
+diff --git a/verl/experimental/agent_loop/tool_agent_loop.py b/verl/experimental/agent_loop/tool_agent_loop.py
+index 1d75342..e83ae6f 100644
+--- a/verl/experimental/agent_loop/tool_agent_loop.py
++++ b/verl/experimental/agent_loop/tool_agent_loop.py
+@@ -170,17 +170,38 @@ class ToolAgentLoop(AgentLoopBase):
+             agent_data._active_tool_schemas = self.tool_schemas
+ 
+         # State machine loop
++        # [local patch 2026-12-09] VERL_AGENT_TIMING=1：每条轨迹结束时打一行 生成 / 工具 / 其他 的累计耗时与 token 数
++        import os as _lp_os
++        import time as _lp_time
++
++        _lp_on = _lp_os.environ.get("VERL_AGENT_TIMING", "0") == "1"
++        _lp_acc = {"gen": 0.0, "tool": 0.0, "other": 0.0}
++        _lp_ngen = 0
++        _lp_start = _lp_time.time()
+         state = AgentState.PENDING
+         while state != AgentState.TERMINATED:
++            _lp_t0 = _lp_time.time()
++            _lp_kind = "other"
+             if state == AgentState.PENDING:
+                 state = await self._handle_pending_state(agent_data, sampling_params)
+             elif state == AgentState.GENERATING:
++                _lp_kind = "gen"
++                _lp_before = len(agent_data.response_mask)
+                 state = await self._handle_generating_state(agent_data, sampling_params)
++                _lp_ngen += sum(agent_data.response_mask[_lp_before:])
+             elif state == AgentState.PROCESSING_TOOLS:
++                _lp_kind = "tool"
+                 state = await self._handle_processing_tools_state(agent_data)
+             else:
+                 logger.error(f"Invalid state: {state}")
+                 state = AgentState.TERMINATED
++            _lp_acc[_lp_kind] += _lp_time.time() - _lp_t0
++        if _lp_on:
++            _lp_wall = _lp_time.time() - _lp_start
++            print(f"[agent-timing] wall={_lp_wall:.1f}s gen={_lp_acc['gen']:.1f}s tool={_lp_acc['tool']:.1f}s "
++                  f"other={_lp_acc['other']:.1f}s turns={agent_data.assistant_turns} gen_tokens={_lp_ngen} "
++                  f"total_resp={len(agent_data.response_mask)} gen_tok_per_s={_lp_ngen / max(_lp_acc['gen'], 1e-6):.1f}",
++                  flush=True)
+ 
+         # Finalize output
+         response_ids = agent_data.prompt_ids[-len(agent_data.response_mask) :]
+diff --git a/verl/models/transformers/monkey_patch.py b/verl/models/transformers/monkey_patch.py
+index 9ff6059..54e21cd 100644
+--- a/verl/models/transformers/monkey_patch.py
++++ b/verl/models/transformers/monkey_patch.py
+@@ -16,6 +16,7 @@ Apply monkey-patch function to models
+ """
+ 
+ import sys
++import codecs as _lp_codecs  # [local patch]
+ from functools import wraps
+ from types import SimpleNamespace
+ from typing import Optional
+@@ -407,6 +408,68 @@ def patch_veomni_forward_with_backends(
+     model._verl_veomni_fused_linear_patched = True
+ 
+ 
++def _lp_patch_packed_causal_conv1d(model, module):
++    """[local patch 2026-12-09] 4 系 MoE：打包前向时让 causal_conv1d 真正按 seq_idx 隔开序列。
++
++    transformers 5.26 的线性注意力层把 (B, C, L) 的 channel-first 张量交给 causal_conv1d_fn；
++    causal_conv1d 1.7.0 只在 channel-last 内存布局下接受 seq_idx（否则抛 "seq_idx is only supported
++    for channel last layout"）。这里只在带 seq_idx 时转成 channel-last 视图（形状不变），
++    其余调用原样走 transformers 包好的那个函数。前向 / 反向数值对照见 env/verify/packed_equiv.py。
++    """
++    import codecs
++
++    if getattr(model.config, "model_type", None) != codecs.decode("djra", "rot13") + "4_moe":
++        return
++    orig = getattr(module, "causal_conv1d_fn", None)
++    if orig is None or getattr(orig, "_lp_packed", False):
++        return
++    try:
++        import causal_conv1d as _cc
++    except ImportError:
++        logger.warning("[local patch] causal_conv1d 未安装：打包前向无法隔开序列，只能用 use_dynamic_bsz=False")
++        return
++
++    import torch.nn.functional as F
++
++    def _segmented_dilated_conv(x, weight, bias, activation, dilation, seq_idx):
++        # 因果 depthwise 卷积 out[t] = b + Σ_k w[k]·x[t − (K−1−k)·d]，跨段（seq_idx 不同）的项置零。
++        # K 次平移相加，纯 torch，反向交给 autograd。x: (B, C, L)，seq_idx: (B, L)。
++        # fp32 累加、最后舍入一次（与 F.conv1d 的 bf16 路径一致；bf16 逐项累加会差 1~2 个 ulp）
++        K = weight.shape[-1]
++        dtype = x.dtype
++        x, weight = x.float(), weight.float()
++        out = x.new_zeros(x.shape) if bias is None else bias.float()[None, :, None].expand_as(x).clone()
++        for k in range(K):
++            s = (K - 1 - k) * dilation
++            if s == 0:
++                out = out + weight[None, :, k, None] * x
++                continue
++            if s >= x.shape[-1]:
++                continue
++            xs = F.pad(x[..., :-s], (s, 0))
++            same = F.pad(seq_idx[:, s:] == seq_idx[:, :-s], (s, 0), value=False)
++            out = out + weight[None, :, k, None] * (xs * same[:, None, :].to(x.dtype))
++        out = out.to(dtype)
++        if activation is not None:
++            out = F.silu(out) if activation in ("silu", "swish") else getattr(F, activation)(out)
++        return out
++
++    # 模型会把打包键（cu_seq_lens_q 等）随 **kwargs 一路传进来，这里只认卷积自己的参数
++    def causal_conv1d_fn(hidden_states, weight, bias=None, activation=None, dilation=1, seq_idx=None, **kwargs):
++        if seq_idx is None:
++            return orig(hidden_states, weight, bias, activation=activation, dilation=dilation)
++        if dilation != 1:
++            # 带空洞的那一层（PLE 的短卷积，dilation = ngram_size）：causal_conv1d 不支持 dilation，
++            # transformers 的回退实现又隔不开序列 —— 自己按段算
++            return _segmented_dilated_conv(hidden_states, weight, bias, activation, dilation, seq_idx)
++        x = hidden_states.transpose(1, 2).contiguous().transpose(1, 2)
++        return _cc.causal_conv1d_fn(x, weight, bias, seq_idx=seq_idx, activation=activation)
++
++    causal_conv1d_fn._lp_packed = True
++    module.causal_conv1d_fn = causal_conv1d_fn
++    print(f"[local patch] packed causal_conv1d (channel-last + seq_idx) in {module.__name__}")
++
++
+ def apply_monkey_patch(
+     model: PreTrainedModel,
+     ulysses_sp_size: int = 1,
+@@ -445,6 +508,7 @@ def apply_monkey_patch(
+ 
+     """Replace _flash_attention_forward to _ulysses_flash_attention_forward"""
+     module = sys.modules[model.__module__]
++    _lp_patch_packed_causal_conv1d(model, module)
+ 
+     try:
+         num_attention_heads, num_key_value_heads = model.config.num_attention_heads, model.config.num_key_value_heads
+@@ -657,6 +721,16 @@ def apply_monkey_patch(
+             patch_vlm_for_ulysses_input_slicing(Qwen3_5TextModel)
+             patch_vlm_for_ulysses_input_slicing(Qwen3_5MoeTextModel)
+ 
++    # [local patch 2026-12-09] 4 系 MoE：Ulysses SP + QSA 块稀疏注意力（见 qwen4_moe_sp.py）。
++    # SP=1 也要打：训练 / 算 log-prob 的全注意力走块稀疏实现，不再用稠密 mask 全量计算。
++    if model.config.model_type == _lp_codecs.decode("djra", "rot13") + "4_moe":
++        from verl.models.transformers.qwen4_moe_sp import apply_qwen4_moe_ulysses
++
++        apply_qwen4_moe_ulysses(model, module)
++        from verl.models.transformers.qwen4_moe_fused import apply_qwen4_moe_fused
++
++        apply_qwen4_moe_fused(module)          # 逐元素融合，默认关（VERL_QW4_FUSE=1 开；实测不提速，只省显存）
++
+     if use_remove_padding or ulysses_sp_size > 1:
+         if hasattr(module, "_flash_attention_forward"):  # transformers <= 4.47.1 or legacy models
+             module._flash_attention_forward = _ulysses_flash_attention_forward
+diff --git a/verl/models/transformers/qwen3_5.py b/verl/models/transformers/qwen3_5.py
+index 473f989..bd72db7 100644
+--- a/verl/models/transformers/qwen3_5.py
++++ b/verl/models/transformers/qwen3_5.py
+@@ -22,10 +22,12 @@ from typing import Optional
+ import torch
+ import torch.distributed as dist
+ import torch.nn.functional as F
+-from transformers.models.qwen3_5.modeling_qwen3_5 import (
+-    Qwen3_5CausalLMOutputWithPast,
+-    Qwen3_5ForConditionalGeneration,
+-)
++from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5ForConditionalGeneration
++
++try:
++    from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5CausalLMOutputWithPast
++except ImportError:  # [local patch 2026-12-10] 新版 transformers（5.26）改用通用的输出类，同样的字段
++    from transformers.modeling_outputs import MultimodalCausalLMOutputWithPast as Qwen3_5CausalLMOutputWithPast
+ 
+ from verl.utils.ulysses import (
+     get_ulysses_sequence_parallel_group,
+diff --git a/verl/models/transformers/qwen4_moe_fused.py b/verl/models/transformers/qwen4_moe_fused.py
+new file mode 100644
+index 0000000..770ef54
+--- /dev/null
++++ b/verl/models/transformers/qwen4_moe_fused.py
+@@ -0,0 +1,144 @@
++"""[local patch 2026-12-09] Qwen4-MoE 训练侧的逐元素算子融合（torch.compile），语义与 transformers 原实现一致。
++
++为什么要做（实测，作业 sp2tp1_prof_smoke_1209 的 micro batch profile，11.4 s GPU 时间）：
++  矩阵乘只占 ~8%；`aten::mul` 15%、`copy_` 8%、其它逐元素 kernel 合计 >10%。来源是两处纯 torch 实现：
++  1. RMSNorm（Qwen4MoeTextRMSNorm）：.float() → pow → mean → rsqrt → mul → mul(1+w) → 转回，7~8 个 kernel，
++     每个都要读写一遍 (L, width) 的 fp32 临时张量。hyper-connection 的 hc_norm 宽 4×2048=8192，
++     一个 85k token 的 micro batch 每个 fp32 临时张量 2.8 GB。
++  2. hyper-connection（hc=4，残差流是 4×hidden 宽）：每层两个 GatedResidual + 两次注入，
++     sigmoid / 乘 / mean / 注入乘加都是独立 kernel，开了重计算后反向里再跑一遍。
++
++做法：只融合**线性层之间**的逐元素部分 —— 线性层（input_mix_weight_down/up、block_inject_weight）
++被 LoRA(all-linear) 包着，必须原样走 module 调用。torch.compile(dynamic=True) 同时生成融合的反向。
++
++开关：VERL_QW4_FUSE=1 打开（默认关）。
++
++实测结论（2026-12-09，env/verify/qw4_fused_bench.py，真实维度单层，本地 42580 token，SP=2）：
++  GDN 层 0.115s → 0.138s（慢 17%），全注意力层 0.429s → 0.445s（慢 4%）；单层显存峰值省 4.5~5.3 GB；
++  单层 profile 里 hyper-connection / RMSNorm 的逐元素 kernel 本来就只占几个百分点 —— 训练 profile 里
++  15% 的 aten::mul 不来自这里。所以默认关，只在需要显存余量时打开。
++"""
++
++from __future__ import annotations
++
++import os
++
++import torch
++import torch.nn.functional as F
++
++_COMPILED = {}
++
++
++def _enabled() -> bool:
++    return os.environ.get("VERL_QW4_FUSE", "0") == "1"   # 默认关：实测不提速，见模块 docstring 末尾
++
++
++def _c(fn):
++    """懒编译：第一次调用时才 compile，import 本模块不触发编译。"""
++    name = fn.__name__
++
++    def wrapper(*args):
++        f = _COMPILED.get(name)
++        if f is None:
++            import torch._dynamo
++
++            torch._dynamo.config.cache_size_limit = max(torch._dynamo.config.cache_size_limit, 64)
++            f = _COMPILED[name] = torch.compile(fn, dynamic=True)
++        return f(*args)
++
++    wrapper.__name__ = name
++    wrapper.eager = fn
++    return wrapper
++
++
++@_c
++def rms_norm(x: torch.Tensor, w: torch.Tensor, eps: float, group_size: int) -> torch.Tensor:
++    xf = x.float()
++    if group_size:
++        xf = xf.unflatten(-1, (-1, group_size))
++    out = xf * torch.rsqrt(xf.pow(2).mean(-1, keepdim=True) + eps)
++    if group_size:
++        out = out.flatten(-2)
++    return (out * (1.0 + w.float())).to(x.dtype)
++
++
++@_c
++def silu_scaled(d: torch.Tensor, hc: int) -> torch.Tensor:
++    return F.silu(d / hc)
++
++
++@_c
++def gated_mix(up_logits: torch.Tensor, normed: torch.Tensor, hc: int) -> torch.Tensor:
++    """(sigmoid(up) ⊙ normed) 在 hc 个流上取均值：(…, hc·H) → (…, H)。"""
++    w = torch.sigmoid(up_logits).unflatten(-1, (hc, -1))
++    return (w * normed.unflatten(-1, (hc, -1))).mean(dim=-2)
++
++
++@_c
++def inject_weights(logits: torch.Tensor, hc: int) -> torch.Tensor:
++    return 2 * torch.sigmoid(logits / hc)
++
++
++@_c
++def inject(hyper_input: torch.Tensor, branch: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:
++    """hyper_input + (branch ⊗ weights) 展平：(…, hc·H) + (…, 1, H)·(…, hc, 1)。"""
++    return hyper_input + (branch.unsqueeze(-2) * weights.unsqueeze(-1)).flatten(-2)
++
++
++def apply_qwen4_moe_fused(hf_module) -> bool:
++    """hf_module = transformers 的 modeling_qwen4_moe 模块。幂等。返回是否打了补丁。"""
++    if not _enabled():
++        print("[local patch] Qwen4 fused elementwise: OFF (VERL_QW4_FUSE=0)")
++        return False
++    M = hf_module
++    RMS = M.Qwen4MoeTextRMSNorm
++    GR = M.Qwen4MoeTextGatedResidual
++    DL = M.Qwen4MoeTextDecoderLayer
++    if getattr(DL, "_lp_fused", False):
++        return True
++
++    def rms_forward(self, x):
++        return rms_norm(x, self.weight, float(self.eps), int(self.group_size or 0))
++
++    def gr_forward(self, hyper_input):
++        if hyper_input.shape[-1] != self.hc_count * self.hidden_size:
++            raise ValueError(
++                f"Expected {self.hc_count * self.hidden_size} hyper-connection features, got {hyper_input.shape[-1]}."
++            )
++        normed = self.hc_norm(hyper_input)
++        mix = silu_scaled(self.input_mix_weight_down(normed), self.hc_count)
++        mixed_input = gated_mix(self.input_mix_weight_up(mix), normed, self.hc_count)
++        if self.block_inject_weight is None:
++            return mixed_input
++        return mixed_input, hyper_input, inject_weights(self.block_inject_weight(normed), self.hc_count)
++
++    def dl_forward(self, hidden_states, position_embeddings, attention_mask=None, conv_mask=None, cache=None,
++                   ple_input_ids=None, **kwargs):
++        if self.ple is not None:
++            hidden_states = hidden_states + self.ple(hidden_states, ple_input_ids, cache, conv_mask=conv_mask, **kwargs)
++        hidden_states, hyper_input, w = self.attn_hyper_connection(hidden_states)
++        if self.layer_type == "linear_attention":
++            hidden_states = self.linear_attn(hidden_states, cache=cache, attention_mask=conv_mask, **kwargs)
++        else:
++            hidden_states, _ = self.self_attn(hidden_states, position_embeddings, attention_mask=attention_mask,
++                                              cache=cache, **kwargs)
++        hidden_states = inject(hyper_input, hidden_states, w)
++        hidden_states, hyper_input, w = self.mlp_hyper_connection(hidden_states)
++        hidden_states = self.mlp(hidden_states)
++        return inject(hyper_input, hidden_states, w)
++
++    # 原实现留一份，给等价性测试用
++    RMS._lp_orig_forward, GR._lp_orig_forward, DL._lp_orig_forward = RMS.forward, GR.forward, DL.forward
++    RMS.forward, GR.forward, DL.forward = rms_forward, gr_forward, dl_forward
++    DL._lp_fused = True
++    print("[local patch] Qwen4 fused elementwise: RMSNorm / hyper-connection mix / inject -> torch.compile")
++    return True
++
++
++def unapply_qwen4_moe_fused(hf_module) -> None:
++    """测试用：恢复原实现。"""
++    M = hf_module
++    for C in (M.Qwen4MoeTextRMSNorm, M.Qwen4MoeTextGatedResidual, M.Qwen4MoeTextDecoderLayer):
++        if hasattr(C, "_lp_orig_forward"):
++            C.forward = C._lp_orig_forward
++    M.Qwen4MoeTextDecoderLayer._lp_fused = False
+diff --git a/verl/models/transformers/qwen4_moe_sp.py b/verl/models/transformers/qwen4_moe_sp.py
+new file mode 100644
+index 0000000..453a376
+--- /dev/null
++++ b/verl/models/transformers/qwen4_moe_sp.py
+@@ -0,0 +1,468 @@
++# [local patch 2026-12-09] 4 系 MoE（model_type 见 _MODEL_TYPE）的 Ulysses 序列并行。
++#
++# 一个 micro batch 的所有序列去 pad 拼成一条长流（dynamic bsz），按 token 均分到 SP 组的每张卡；
++# 逐 token 的部分（MoE、各 projection、hyper-connection、norm）各算各的，跨 token 的混合按算子分别处理：
++#
++#   全注意力（QSA）   按 query 切（all-gather K/V 的 context parallel），不按 head 切。
++#                     原因：transformers 的 sdpa 路径会物化 (Lq × Lkv) 的选择 mask 和 indexer 的
++#                     (heads × Lq × Lkv/4) fp32 打分。按 head 切时每张卡都要拿全长 query，这两项随
++#                     「SP 组总长」平方涨（8 卡 × 每卡 49k token 时一个 mask 就 154 GB）；按 query 切降到 1/P。
++#                     这个模型 kv 只有 2 个 head（K+V 共 1024 维/token），all-gather 比 q/输出的 all-to-all 便宜。
++#                     K/V 的 all-gather 反向是 reduce-scatter（各卡 query 对 K/V 的梯度求和）。
++#   QSA indexer       只输出离散的 top-k 下标、不回传梯度（单卡也如此），整段在 no_grad 里：
++#                     本地 query 打分，压缩 key 用全长（indexer 的 k 只有 128 维/token，all-gather）。
++#   GatedDeltaNet     按 head 切（Ulysses all-to-all）：k 16 / v 32 个 head，GQA 比例在每张卡上保持；
++#                     短卷积的通道按 head 边界重排后一起切。递推用全长 + cu_seqlens。
++#   PLE 空洞卷积      按通道 all-to-all（depthwise，任意切）。
++#   n-gram 表         只依赖 input_ids：全长查表（seq_idx 管段界）后取本地段。
++#
++# 前提：
++#   * 模型拿到的是**全长**（已按 SP 大小补齐）的 input_ids / position_ids —— verl 对带 vision_config 的模型
++#     走「VLM 分支」（ulysses_pad 不切片），文本模型自己在 embedding 之后切（这里的 _text_model_forward）；
++#   * 打包键 cu_seq_lens_q/k、seq_idx 是全长的（transformer_impl.py 里 [local patch 2026-12-09] 那段，SP 下
++#     会把 SP 补齐的那段当成最后一条序列）；
++#   * 训练 / 算 log-prob 用（cache 为 None）；生成走推理引擎，不经过这里。
++# 数值对照：env/verify/qw4_sp_equiv.py（SP=P 与单卡逐 token / 梯度对比）。
++
++from __future__ import annotations
++
++import codecs
++import math
++import os
++
++import torch
++import torch.distributed as dist
++import torch.nn.functional as F
++
++from verl.utils.ulysses import (
++    gather_heads_scatter_seq,
++    gather_seq_scatter_heads,
++    get_ulysses_sequence_parallel_group,
++    get_ulysses_sequence_parallel_rank,
++    get_ulysses_sequence_parallel_world_size,
++)
++
++_FAMILY = codecs.decode("Djra", "rot13")
++_MODEL_TYPE = _FAMILY.lower() + "4_moe"
++_PREFIX = _FAMILY + "4MoeText"
++
++
++class _AllGatherSeq(torch.autograd.Function):
++    """沿 dim all-gather（SP 组内）；反向 reduce-scatter 求和后取本地段。"""
++
++    @staticmethod
++    def forward(ctx, x, dim, group):
++        ctx.dim, ctx.group = dim, group
++        P = dist.get_world_size(group)
++        x = x.contiguous()
++        parts = [torch.empty_like(x) for _ in range(P)]
++        dist.all_gather(parts, x, group=group)
++        return torch.cat(parts, dim=dim)
++
++    @staticmethod
++    def backward(ctx, g):
++        P = dist.get_world_size(ctx.group)
++        chunks = [c.contiguous() for c in g.chunk(P, dim=ctx.dim)]
++        out = torch.empty_like(chunks[0])
++        dist.reduce_scatter(out, chunks, op=dist.ReduceOp.SUM, group=ctx.group)
++        return out, None, None
++
++
++def _all_gather_seq(x, dim):
++    if get_ulysses_sequence_parallel_world_size() <= 1:
++        return x
++    return _AllGatherSeq.apply(x, dim, get_ulysses_sequence_parallel_group())
++
++
++@torch.no_grad()
++def _all_gather_seq_nograd(x, dim):
++    if get_ulysses_sequence_parallel_world_size() <= 1:
++        return x
++    group = get_ulysses_sequence_parallel_group()
++    P = dist.get_world_size(group)
++    x = x.contiguous()
++    parts = [torch.empty_like(x) for _ in range(P)]
++    dist.all_gather(parts, x, group=group)
++    return torch.cat(parts, dim=dim)
++
++
++
++# ====================================================================== QSA 块稀疏注意力（flex_attention）
++# transformers 的 sdpa 路径把 top-k 选择做成 (Lq × Lkv) 稠密 mask 交给 sdpa：kernel 不跳过被 mask 的位置，
++# 每个 query 实际和全长（含打包进来的别的序列、未来的 token）全算一遍，还要物化 int32 计数 / bool / bf16 bias
++# 三份 (Lq × Lkv) 张量。这里改成：
++#   * 可见性 = 「key 所在压缩块被这个 query 选中」且「key 不在 query 之后」——与 topk 下标集合逐位等价
++#     （选中的完整块都在 query 之前；尾部未满的块是 query 自己所在的块，因果条件截到 query 为止）；
++#     压缩块 bitmap (Lq × 块数) bool，比 (Lq × Lkv) 小 gs 倍；
++#   * 块稀疏：每个 128 query 块只登记它实际选中的 key 所在的 128 tile，其余 tile 整块跳过。
++_FLEX_BS = 128
++_flex_compiled = None
++
++
++def _get_flex():
++    global _flex_compiled
++    if _flex_compiled is None:
++        from torch.nn.attention.flex_attention import flex_attention
++        import torch._dynamo
++
++        torch._dynamo.config.cache_size_limit = max(torch._dynamo.config.cache_size_limit, 64)
++        _flex_compiled = torch.compile(flex_attention, dynamic=True)
++    return _flex_compiled
++
++
++def qsa_flex_attention(query, key, value, topk_phys, counts_mask, q_offset, scale, group_size):
++    """query (B=1, Hq, Lq, D)；key/value (1, Hkv, Lkv, D)；topk_phys (1, Lq, K) 物理 KV 下标（-1 无效）；
++    counts_mask：indexer 用的累计计数 mask（全长）；q_offset：本地 query 在全长里的起点。返回 (1, Lq, Hq, D)。"""
++    from torch.nn.attention.flex_attention import BlockMask
++
++    B, Hq, Lq, D = query.shape
++    Lkv = key.shape[2]
++    assert B == 1
++    dev = query.device
++    am = torch.atleast_2d(counts_mask)
++    counts = am[0, -(Lkv + 1):]
++    rank_kv = counts[1:] - 1                                                      # (Lkv,) 每个 key 的有效序号
++    g_kv = (rank_kv.clamp_min(0) // group_size).to(torch.int32)                   # key 所在压缩块
++    G = int(g_kv.max().item()) + 1
++    BS = _FLEX_BS
++    nqb, nkb = (Lq + BS - 1) // BS, (Lkv + BS - 1) // BS
++    # 补齐到 tile 整数倍：越界的 key 指向全 False 的第 G 列，越界的 query 行全 False
++    g_kv = torch.cat([g_kv, g_kv.new_full((nkb * BS - Lkv,), G)])
++
++    sel = topk_phys[0].long()                                                     # (Lq, K)
++    valid = sel >= 0
++    selc = sel.clamp_min(0)
++    rows = torch.arange(Lq, device=dev)[:, None].expand_as(sel)
++    bitmap = torch.zeros(nqb * BS, G + 1, dtype=torch.bool, device=dev)
++    bitmap[rows[valid], g_kv[selc][valid].long()] = True
++    blk = torch.zeros(nqb, nkb, dtype=torch.bool, device=dev)
++    blk[(rows[valid] // BS), (selc[valid] // BS)] = True
++    kv_num = blk.sum(-1, dtype=torch.int32)
++    kv_idx = torch.argsort((~blk).to(torch.int8), dim=-1, stable=True).to(torch.int32)
++    bm = BlockMask.from_kv_blocks(kv_num[None, None], kv_idx[None, None], BLOCK_SIZE=BS,
++                                  mask_mod=None, seq_lengths=(Lq, Lkv))
++    qoff = torch.tensor(q_offset, device=dev, dtype=torch.int64)
++
++    def mask_mod(b, h, q_idx, kv_idx):
++        return bitmap[q_idx, g_kv[kv_idx]] & (kv_idx <= q_idx + qoff)
++
++    bm.mask_mod = mask_mod
++    _qsa_stats(sel, valid, rows, kv_num, Lq, Lkv, BS)
++    out = _get_flex()(query, key, value, block_mask=bm, scale=scale, enable_gqa=(Hq != key.shape[1]))
++    return out.transpose(1, 2).contiguous()
++
++_QSA_STATS_LEFT = None
++
++
++def _qsa_stats(sel, valid, rows, kv_num, Lq, Lkv, BS):
++    """VERL_QSA_STATS=N：前 N 次调用在 rank 0 打印「实际算的 (q,k) 对 / 真正选中的 (q,k) 对」，
++    并估算换成别的 (q 块, kv 块) 大小时的倍数。只统计用，会同步 GPU；默认关。"""
++    global _QSA_STATS_LEFT
++    if _QSA_STATS_LEFT is None:
++        _QSA_STATS_LEFT = int(os.environ.get("VERL_QSA_STATS", "0"))
++    if _QSA_STATS_LEFT <= 0:
++        return
++    _QSA_STATS_LEFT -= 1
++    if torch.distributed.is_initialized() and torch.distributed.get_rank() != 0:
++        return
++    need = int(valid.sum())
++    r, k = rows[valid], sel[valid]
++    parts = [f"Lq={Lq} Lkv={Lkv} 选中 {need / max(Lq, 1):.0f}/query"]
++    for qb, kb in ((BS, BS), (64, 64), (32, 64), (16, 64), (16, 32)):
++        nkb = (Lkv + kb - 1) // kb
++        tiles = torch.unique(r // qb * nkb + k // kb).numel()
++        parts.append(f"({qb}x{kb}) {tiles * qb * kb / max(need, 1):.1f}x")
++    print("[qsa-stats] " + "  ".join(parts) + "   (倍数 = 实际算的 q·k 对 / 真正选中的对)", flush=True)
++
++
++def _qsa_impl():
++    import os
++
++    return os.environ.get("VERL_QSA_IMPL", "flex").strip().lower()
++
++
++def _sp():
++    return get_ulysses_sequence_parallel_world_size(), get_ulysses_sequence_parallel_rank()
++
++
++def apply_qwen4_moe_ulysses(model, hf_module):
++    """在 apply_monkey_patch 里、ulysses_sp_size > 1 时调用。hf_module = 模型类所在的 transformers 模块。"""
++    M = hf_module
++    TextModel = getattr(M, _PREFIX + "Model")
++    Attention = getattr(M, _PREFIX + "Attention")
++    GDN = getattr(M, _PREFIX + "GatedDeltaNet")
++    PLE = getattr(M, _PREFIX + "PLELayer")
++    if getattr(TextModel, "_lp_sp_patched", False):
++        return
++
++    orig_text_forward = TextModel.forward
++    apply_rotary_pos_emb = M.apply_rotary_pos_emb
++    prepare_compression_groups = M.prepare_compression_groups
++    select_compression_indices = M.select_compression_indices
++    apply_mask_to_padding_states = M.apply_mask_to_padding_states
++    import transformers.masking_utils as _mu
++    from transformers.masking_utils import create_compression_mask
++
++    create_recurrent_attention_mask = getattr(M, "create_recurrent_attention_mask")
++    from transformers.integrations.sdpa_attention import sdpa_attention_forward  # noqa: F401  (确保已注册)
++    from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
++
++    # ------------------------------------------------------------------ 文本模型：全长算 embedding / 位置 / mask，再切本地段
++    def text_forward(self, input_ids=None, attention_mask=None, position_ids=None, cache=None, inputs_embeds=None,
++                     use_cache=None, ple_input_ids=None, **kwargs):
++        P, r = _sp()
++        # 训练 / 算 log-prob 不需要 KV cache（verl 不在 HF 侧生成）；只有显式传入 cache 时才退回原实现
++        if P == 1 or cache is not None:
++            return orig_text_forward(self, input_ids=input_ids, attention_mask=attention_mask,
++                                     position_ids=position_ids, cache=cache, inputs_embeds=inputs_embeds,
++                                     use_cache=use_cache, ple_input_ids=ple_input_ids, **kwargs)
++        if (input_ids is None) ^ (inputs_embeds is not None):
++            raise ValueError("You must specify exactly one of input_ids or inputs_embeds")
++        if inputs_embeds is None:
++            inputs_embeds = self.embed_tokens(input_ids)
++        if self.config.ple_layer_ids and ple_input_ids is None:
++            ple_input_ids = input_ids if input_ids is not None else self.reverse_embedding(inputs_embeds)
++        L = inputs_embeds.shape[1]
++        assert L % P == 0, f"[SP] 全长 {L} 不能被 SP={P} 整除（verl 的 ulysses_pad 应已补齐）"
++        assert kwargs.get("seq_idx") is not None and kwargs["seq_idx"].shape[-1] == L, (
++            "[SP] 需要全长的 seq_idx / cu_seq_lens_q（transformer_impl.py 的打包补丁）")
++
++        if position_ids is None:
++            position_ids = torch.arange(L, device=inputs_embeds.device).view(1, 1, -1).expand(4, inputs_embeds.shape[0], -1)
++        elif position_ids.ndim == 2:
++            position_ids = position_ids[None, ...].expand(4, position_ids.shape[0], -1)
++        if position_ids.shape[0] == 4:
++            position_ids = position_ids[1:]
++        elif position_ids.shape[0] == 1:
++            position_ids = position_ids.expand(3, -1, -1)
++
++        mask_kwargs = {"config": self.config, "inputs_embeds": inputs_embeds, "attention_mask": attention_mask,
++                       "cache": None}
++        indexed_mask = create_compression_mask(**mask_kwargs, **kwargs)
++        conv_mask = create_recurrent_attention_mask(**mask_kwargs)
++        assert conv_mask is None, "[SP] 不支持带 padding mask 的输入（打包路径 attention_mask=None）"
++
++        position_embeddings = self.rotary_emb(inputs_embeds, position_ids)    # 全长 (cos, sin)
++        Ll = L // P
++        hidden_states = inputs_embeds[:, r * Ll:(r + 1) * Ll].repeat(1, 1, self.config.hc_count)
++
++        for decoder_layer in self.layers[: self.config.num_hidden_layers]:
++            hidden_states = decoder_layer(
++                hidden_states,
++                position_embeddings=position_embeddings,
++                attention_mask=indexed_mask,
++                conv_mask=None,
++                cache=None,
++                ple_input_ids=ple_input_ids,
++                **kwargs,
++            )
++        hidden_states = self.hyper_connection_mixer(hidden_states)
++        return M.MoeModelOutputWithPast(last_hidden_state=hidden_states, cache=None)
++
++    # ------------------------------------------------------------------ PLE：全长查 n-gram 表取本地段；空洞卷积按通道 all-to-all
++    def ple_forward(self, hidden_states, input_ids, cache, conv_mask=None, **kwargs):
++        P, r = _sp()
++        assert cache is None and conv_mask is None
++        Ll = hidden_states.shape[1]
++        embeddings = self.ple_embedding(input_ids, None, **kwargs)[:, r * Ll:(r + 1) * Ll]
++        key_normed = self.norm_key(self.key_proj(embeddings)).unflatten(-1, (self.hc_count, self.hidden_size))
++        value = self.value_proj(embeddings)
++        query_normed = self.norm_query(hidden_states).unflatten(-1, (self.hc_count, self.hidden_size))
++        gate = (key_normed * query_normed).sum(dim=-1, keepdim=True) / math.sqrt(self.hidden_size)
++        gate = gate.abs().clamp_min(1e-6).sqrt() * gate.sign()
++        gated_value = torch.sigmoid(gate) * value.unsqueeze(-2)
++        gated_value_normed = self.norm_conv(gated_value.flatten(-2))
++        gated_value = gated_value.flatten(-2)
++
++        C = gated_value_normed.shape[-1]
++        x = gather_seq_scatter_heads(gated_value_normed, seq_dim=1, head_dim=2)        # (B, L, C/P)
++        c0, c1 = r * C // P, (r + 1) * C // P
++        weight = self.conv1d.weight.squeeze(1)[c0:c1]
++        bias = None if self.conv1d.bias is None else self.conv1d.bias[c0:c1]
++        y = M.causal_conv1d_fn(x.transpose(1, 2), weight, bias, activation="silu",
++                               dilation=self.conv1d.dilation[0], seq_idx=kwargs["seq_idx"])
++        y = gather_heads_scatter_seq(y.transpose(1, 2), head_dim=2, seq_dim=1)         # (B, Ll, C)
++        return gated_value + y
++
++    # ------------------------------------------------------------------ GatedDeltaNet：按 head all-to-all
++    def gdn_forward(self, hidden_states, cache=None, attention_mask=None, **kwargs):
++        P, r = _sp()
++        assert cache is None and attention_mask is None
++        B, Ll, _ = hidden_states.shape
++        Hk, Hv, Dk, Dv = self.num_k_heads, self.num_v_heads, self.head_k_dim, self.head_v_dim
++        assert Hk % P == 0 and Hv % P == 0, f"[SP] GDN head 数 k{Hk}/v{Hv} 不能被 SP={P} 整除"
++        kd, vd, hv = self.key_dim // P, self.value_dim // P, Hv // P
++
++        mixed = self.in_proj_qkv(hidden_states)
++        z = self.in_proj_z(hidden_states).reshape(B, Ll, -1, Dv)          # 留在本地，输出换回来后再用
++        b = self.in_proj_b(hidden_states)
++        a = self.in_proj_a(hidden_states)
++
++        q, k, v = torch.split(mixed, [self.key_dim, self.key_dim, self.value_dim], dim=-1)
++        # 按 rank 分块重排：第 r 块 = [q 的第 r 组 head | k 的第 r 组 | v 的第 r 组]，all-to-all 后每张卡拿自己那块
++        qkv = torch.cat([q.reshape(B, Ll, P, kd), k.reshape(B, Ll, P, kd), v.reshape(B, Ll, P, vd)], dim=-1)
++        ab = torch.cat([a.reshape(B, Ll, P, hv), b.reshape(B, Ll, P, hv)], dim=-1)
++        qkv = gather_seq_scatter_heads(qkv.reshape(B, Ll, -1), seq_dim=1, head_dim=2)   # (B, L, conv_dim/P)
++        ab = gather_seq_scatter_heads(ab.reshape(B, Ll, -1), seq_dim=1, head_dim=2)     # (B, L, 2·Hv/P)
++        L = qkv.shape[1]
++
++        W = self.conv1d.weight.squeeze(1)
++        Wl = torch.cat([W[r * kd:(r + 1) * kd],
++                        W[self.key_dim + r * kd:self.key_dim + (r + 1) * kd],
++                        W[2 * self.key_dim + r * vd:2 * self.key_dim + (r + 1) * vd]], dim=0)
++        x = M.causal_conv1d_fn(qkv.transpose(1, 2), Wl, None, activation=self.activation, seq_idx=kwargs["seq_idx"])
++        x = x.transpose(1, 2)
++        ql, kl, vl = torch.split(x, [kd, kd, vd], dim=-1)
++        ql = ql.reshape(B, L, -1, Dk)
++        kl = kl.reshape(B, L, -1, Dk)
++        vl = vl.reshape(B, L, -1, Dv)
++        al, bl = torch.split(ab, [hv, hv], dim=-1)
++        beta = bl.sigmoid()
++        g = -self.A_log[r * hv:(r + 1) * hv].float().exp() * F.softplus(al.float() + self.dt_bias[r * hv:(r + 1) * hv])
++
++        kw = dict(kwargs)
++        core, _ = M.torch_chunk_gated_delta_rule(
++            ql, kl, vl, g=g, beta=beta, initial_state=None, output_final_state=False,
++            use_qk_l2norm_in_kernel=True, cu_seqlens=kw.pop("cu_seq_lens_q", None), **kw,
++        )
++        core = gather_heads_scatter_seq(core, head_dim=2, seq_dim=1)     # (B, Ll, Hv, Dv)
++        core = self.norm(core.reshape(-1, Dv), z.reshape(-1, Dv)).reshape(B, Ll, -1)
++        return self.out_proj(core)
++
++    # ------------------------------------------------------------------ QSA indexer：本地 query 打分，压缩 key 用全长
++    # 等价于单卡的 select_compression_indices，但
++    #   (1) 段起点（打包序列的开头）在全长计数上算，再取本地段 —— 本地窗口看不到从前面卡开始的序列的起点；
++    #   (2) 按 query 分块打分 + top-k，打分张量 (块 × heads × 全长/4) fp32 不随 SP 组总长平方涨。
++    _IDX_CHUNK = 4096
++
++    @torch.no_grad()
++    def indexer_sp(idx, hidden_local, cos, sin, attention_mask, r, Ll, L):
++        B = hidden_local.shape[0]
++        assert B == 1, "[SP] 打包路径 batch 应为 1"
++        D = idx.index_head_dim
++        gs = idx.compress_ratio
++        s0 = r * Ll
++        cos_l, sin_l = cos[:, s0:s0 + Ll], sin[:, s0:s0 + Ll]
++        qk = idx.index_qk_proj(hidden_local)
++        q, k = torch.split(qk, [idx.index_n_heads * D, idx.index_kv_heads * D], dim=-1)
++        q = idx.q_layernorm(q.reshape(B, Ll, -1, D))
++        q = apply_rotary_pos_emb(q, cos=cos_l, sin=sin_l, unsqueeze_dim=2)
++        k = k.reshape(B, Ll, -1, D).squeeze(2)
++        k = _all_gather_seq_nograd(k, dim=1)                                   # (B, L, D)
++        rope_dim = cos.shape[-1]
++        states = torch.cat((k, cos.expand(B, -1, -1), sin.expand(B, -1, -1)), dim=-1)
++        groups, _tail = prepare_compression_groups(states, attention_mask, group_size=gs, tail=None)
++        keys, cos_groups, sin_groups = groups.split([D, rope_dim, rope_dim], dim=-1)
++        kc = idx.k_layernorm(keys.float().mean(dim=2).to(k.dtype))
++        kc = apply_rotary_pos_emb(kc.unsqueeze(2), cos=cos_groups[:, :, 0], sin=sin_groups[:, :, 0],
++                                  unsqueeze_dim=2).squeeze(2)
++        kcT = kc.transpose(-1, -2).float().unsqueeze(1)                        # (B, 1, D, G)
++        G = kcT.shape[-1]
++
++        am = torch.atleast_2d(attention_mask)                                  # (1, cap + 1 + L)
++        counts = am[:, -(L + 1):]
++        inc = counts.diff(dim=1)                                               # (1, L)
++        qcount = counts[:, 1:].masked_fill(inc == 0, 0)
++        seq_start = torch.where(inc > 1, qcount - 1, 0).cummax(dim=1)[0]
++        first_group = (seq_start // gs)[:, s0:s0 + Ll, None]
++        complete = (qcount // gs)[:, s0:s0 + Ll, None]
++        qcount_l = qcount[:, s0:s0 + Ll, None]
++
++        budget = idx.token_budget
++        gbudget = budget // gs
++        offsets = torch.arange(gs, device=q.device)
++        cand = torch.arange(G, device=q.device)
++        outs = []
++        # 每块 query 只对「可能被选中」的压缩块区间 [本块最早的段起点, 本块最晚的完整块) 打分：
++        # 区间外的分数本来就被置 -inf，选出的集合与全长打分逐位一致；打包多条序列 + 因果时只剩 ~1/10 的打分量。
++        fg_all, cg_all = first_group[0, :, 0], complete[0, :, 0]
++        bounds = torch.stack([
++            torch.stack([fg_all[c0:min(Ll, c0 + _IDX_CHUNK)].min(), cg_all[c0:min(Ll, c0 + _IDX_CHUNK)].max()])
++            for c0 in range(0, Ll, _IDX_CHUNK)]).tolist()                       # 一次同步拿到所有块的区间
++        for ci, c0 in enumerate(range(0, Ll, _IDX_CHUNK)):
++            c1 = min(Ll, c0 + _IDX_CHUNK)
++            g_lo, g_hi = int(bounds[ci][0]), min(int(bounds[ci][1]), G)
++            if g_hi <= g_lo:
++                sel = torch.full((B, c1 - c0, gbudget), -1, dtype=torch.long, device=q.device)
++            else:
++                sc = torch.matmul(q[:, c0:c1].float(), kcT[..., g_lo:g_hi])    # (B, c, H, g_hi-g_lo)
++                sc = sc.relu().sum(dim=-2) / math.sqrt(D)
++                fg, cg = first_group[:, c0:c1], complete[:, c0:c1]
++                cand_r = cand[g_lo:g_hi]
++                sc = sc.masked_fill((cand_r < fg) | (cand_r >= cg), float("-inf"))
++                sel = M.select_topk_indices(sc, gbudget)
++                sel = torch.where(sel >= 0, sel + g_lo, sel)
++                del sc
++            ind = (sel[..., None] * gs + offsets).flatten(-2).clamp_min(-1)
++            if ind.shape[-1] < budget:
++                ind = F.pad(ind, (0, budget - ind.shape[-1]), value=-1)
++            tail = cg * gs + offsets[:-1]
++            ind = torch.cat((ind, tail.masked_fill(tail >= qcount_l[:, c0:c1], -1)), dim=-1)
++            outs.append(ind)
++        ind = torch.cat(outs, dim=1)
++        return (torch.searchsorted(am, ind.flatten(1), right=True, out_int32=True).reshape_as(ind) - 1 + am[0, 0])
++
++    # ------------------------------------------------------------------ 全注意力：按 query 切，all-gather K/V
++    def attn_forward(self, hidden_states, position_embeddings, attention_mask=None, cache=None, **kwargs):
++        P, r = _sp()
++        assert cache is None
++        B, Ll = hidden_states.shape[:2]
++        cos, sin = position_embeddings
++        L = cos.shape[1]
++        assert L == Ll * P, f"[SP] 位置编码长 {L} ≠ 本地 {Ll} × SP {P}"
++        cos_l, sin_l = cos[:, r * Ll:(r + 1) * Ll], sin[:, r * Ll:(r + 1) * Ll]
++        hidden_shape = (B, Ll, -1, self.head_dim)
++
++        query_states, gate = torch.chunk(self.q_proj(hidden_states).view(B, Ll, -1, self.head_dim * 2), 2, dim=-1)
++        gate = gate.reshape(B, Ll, -1)
++        query_states = self.q_norm(query_states.view(hidden_shape)).transpose(1, 2)
++        key_states = self.k_norm(self.k_proj(hidden_states).view(hidden_shape)).transpose(1, 2)
++        value_states = self.v_proj(hidden_states).view(hidden_shape).transpose(1, 2)
++        query_states, key_states = apply_rotary_pos_emb(query_states, key_states, cos_l, sin_l)
++
++        key_states = _all_gather_seq(key_states, dim=2)                        # (B, Hkv, L, D)
++        value_states = _all_gather_seq(value_states, dim=2)
++
++        topk_indices = indexer_sp(self.indexer, hidden_states, cos, sin, attention_mask, r, Ll, L)
++        if _qsa_impl() == "flex":
++            attn_output = qsa_flex_attention(query_states, key_states, value_states, topk_indices, attention_mask,
++                                             r * Ll, self.scaling, self.indexer.compress_ratio)
++            attn_weights = None
++        else:
++            mask = _mu.build_attention_mask_from_topk(self.config, topk_indices=topk_indices,
++                                                      query_states=query_states, kv_length=L)
++            attention_interface = ALL_ATTENTION_FUNCTIONS.get_interface(self.config._attn_implementation,
++                                                                        M.eager_attention_forward)
++            attn_output, attn_weights = attention_interface(
++                self, query_states, key_states, value_states, mask,
++                dropout=0.0 if not self.training else self.attention_dropout,
++                scaling=self.scaling, indices=topk_indices, **kwargs,
++            )
++        attn_output = attn_output.reshape(B, Ll, -1).contiguous()
++        attn_output = attn_output * torch.sigmoid(gate)
++        return self.o_proj(attn_output), attn_weights
++
++    def _dispatch(orig, sp_fn):
++        def f(self, *args, **kwargs):
++            if get_ulysses_sequence_parallel_world_size() > 1:
++                return sp_fn(self, *args, **kwargs)
++            return orig(self, *args, **kwargs)
++        return f
++
++    globals()["_indexer_sp"] = indexer_sp          # 供 env/verify/qw4_sp_equiv.py 做隔离测试
++    TextModel.forward = text_forward
++    PLE.forward = _dispatch(PLE.forward, ple_forward)
++    GDN.forward = _dispatch(GDN.forward, gdn_forward)
++    _orig_attn = Attention.forward
++
++    def _attn_dispatch(self, hidden_states, position_embeddings, attention_mask=None, cache=None, **kwargs):
++        # 训练 / 算 log-prob（无 cache）一律走块稀疏实现（SP=1 也是）；带 cache 的生成路径不动
++        if cache is None and (get_ulysses_sequence_parallel_world_size() > 1 or _qsa_impl() == "flex"):
++            return attn_forward(self, hidden_states, position_embeddings, attention_mask=attention_mask, **kwargs)
++        return _orig_attn(self, hidden_states, position_embeddings, attention_mask=attention_mask, cache=cache,
++                          **kwargs)
++
++    Attention.forward = _attn_dispatch
++    TextModel._lp_sp_patched = True
++    print(f"[local patch] Ulysses SP for {_MODEL_TYPE}: attention=query-split(all-gather KV), QSA={_qsa_impl()}, "
++          f"GDN/conv=head-split(all-to-all), MoE/proj=token-split")
+diff --git a/verl/models/transformers/torch_varlen_attn.py b/verl/models/transformers/torch_varlen_attn.py
+new file mode 100644
+index 0000000..41842a1
+--- /dev/null
++++ b/verl/models/transformers/torch_varlen_attn.py
+@@ -0,0 +1,102 @@
++"""[local patch 2026-12-10] HF 注意力后端 "torch_varlen"：用 PyTorch 自带的 varlen flash attention
++（torch.nn.attention.varlen.varlen_attn，torch>=2.9，带反向）代替 flash_attn 包。
++
++为什么要它：verl 对 Qwen3.5 等模型的「打包序列（remove padding）」和 Ulysses SP 都挂在 HF 的
++flash_attention_2 路径上，而 flash_attention_2 要 flash_attn 包 —— 这个环境（torch 2.14 + CUDA 13 + B200）
++没有，现场编译又慢又不一定成。PyTorch 自带的 varlen 已经实测：head_dim 256、GQA、causal、反向都能用，
++与逐段 sdpa 的最大误差 0.009（bf16 正常范围）。
++
++行为与 verl 原来的 `_ulysses_flash_attention_forward`（monkey_patch.py）逐行对应：
++  * SP>1 时：kv 头不够切就 repeat；q/k/v 做 all-to-all（序列聚齐、头切开）；position_ids all-gather 成全长；
++    算完再 all-to-all 回来。
++  * 序列边界：position_ids 回到 0 的位置就是新序列开头（和 HF flash 路径的 prepare_fa_kwargs_from_position_ids 一样）。
++    多维 position_ids（mrope：(3|4, B, L)）取第 0 维（文本位置）。
++
++用法：override_config.attn_implementation=torch_varlen（本模块在 verl 建模型前被 import 时注册）。
++"""
++
++from __future__ import annotations
++
++import torch
++import torch.distributed as dist
++
++_REGISTERED = False
++
++
++def _cu_from_position_ids(pos: torch.Tensor) -> tuple[torch.Tensor, int]:
++    """pos: (L,) 打包后的位置；返回 (cu_seqlens int32, max_len)。"""
++    L = pos.numel()
++    starts = torch.nonzero(pos == 0, as_tuple=False).flatten()
++    if starts.numel() == 0 or int(starts[0]) != 0:
++        starts = torch.cat([starts.new_zeros(1), starts])
++    cu = torch.cat([starts, starts.new_tensor([L])]).to(torch.int32)
++    return cu, int(cu.diff().max().item())
++
++
++def torch_varlen_attention_forward(module, query, key, value, attention_mask, scaling=None, dropout=0.0,
++                                   sliding_window=None, softcap=None, **kwargs):
++    """HF 注意力接口：query (B, Hq, L, D)，key/value (B, Hk, L, D)。返回 ((B, L, Hq, D), None)。"""
++    from torch.nn.attention.varlen import varlen_attn
++
++    from verl.utils.ulysses import (
++        gather_heads_scatter_seq,
++        gather_seq_scatter_heads,
++        get_ulysses_sequence_parallel_group,
++        get_ulysses_sequence_parallel_world_size,
++    )
++
++    assert softcap is None, "torch_varlen: softcap 不支持"
++    assert not dropout, "torch_varlen: dropout 不支持"
++    q, k, v = (t.transpose(1, 2) for t in (query, key, value))          # (B, L, H, D)
++    B = q.shape[0]
++    position_ids = kwargs.get("position_ids")
++    sp = get_ulysses_sequence_parallel_world_size()
++
++    if position_ids is None:
++        # 没有位置信息 = 不打包（每个 batch 行一条完整序列）
++        assert B == 1 or attention_mask is None, "torch_varlen: 没有 position_ids 时只支持 B=1"
++        pos = torch.arange(q.shape[1], device=q.device)
++    else:
++        if position_ids.dim() == 3:                                      # mrope：取文本位置
++            position_ids = position_ids[0]
++        assert position_ids.shape[0] == 1, "torch_varlen: 打包路径 batch 应为 1"
++        pos = position_ids
++
++    if sp > 1 and position_ids is not None:
++        # 与 verl._ulysses_flash_attention_forward 一致
++        repeats = max(sp // k.size(2), 1)
++        if repeats > 1:
++            k = k.repeat_interleave(repeats, dim=2)
++            v = v.repeat_interleave(repeats, dim=2)
++        q = gather_seq_scatter_heads(q, seq_dim=1, head_dim=2)
++        k = gather_seq_scatter_heads(k, seq_dim=1, head_dim=2)
++        v = gather_seq_scatter_heads(v, seq_dim=1, head_dim=2)
++        lst = [torch.empty_like(pos) for _ in range(sp)]
++        dist.all_gather(lst, pos.contiguous(), group=get_ulysses_sequence_parallel_group())
++        pos = torch.cat(lst, dim=-1)
++
++    cu, max_len = _cu_from_position_ids(pos.reshape(-1))
++    window = (-1, 0) if sliding_window is None else (sliding_window - 1, 0)
++    out = varlen_attn(q[0], k[0], v[0], cu, cu, max_len, max_len, scale=scaling, window_size=window,
++                      enable_gqa=(q.shape[2] != k.shape[2]))
++    out = out[None]                                                      # (1, L, Hq', D)
++
++    if sp > 1 and position_ids is not None:
++        out = gather_heads_scatter_seq(out, seq_dim=1, head_dim=2)
++    return out, None
++
++
++def register() -> None:
++    global _REGISTERED
++    if _REGISTERED:
++        return
++    from transformers import AttentionInterface
++
++    AttentionInterface.register("torch_varlen", torch_varlen_attention_forward)
++    try:   # transformers 会按名字查 mask 构造函数；打包路径下 mask 不用，给一个返回 None 的
++        from transformers.masking_utils import ALL_MASK_ATTENTION_FUNCTIONS, flash_attention_mask
++
++        ALL_MASK_ATTENTION_FUNCTIONS.register("torch_varlen", flash_attention_mask)
++    except Exception:
++        pass
++    _REGISTERED = True
+diff --git a/verl/utils/fsdp_utils.py b/verl/utils/fsdp_utils.py
+index d85ed5a..aea37da 100644
+--- a/verl/utils/fsdp_utils.py
++++ b/verl/utils/fsdp_utils.py
+@@ -580,6 +580,15 @@ def apply_fsdp2(model, fsdp_kwargs, config):
+     assert len(fsdp_transformer_layer_cls_to_wrap) > 0 and fsdp_transformer_layer_cls_to_wrap[0] is not None
+ 
+     modules = _select_fsdp2_wrap_targets(model, fsdp_transformer_layer_cls_to_wrap)
++    # [local patch 2026-12-09] 包装目标有嵌套时（4 系 MoE：第 1 层的 PLE 里有一张 nn.Embedding 的 n-gram 表，
++    # 它既作为 Embedding 被单独选中、又在被选中的那一层里面），必须先 fully_shard 里层、再外层；
++    # 原顺序（named_modules 的先序）先包外层，轮到里层时参数已是 DTensor，FSDP2 报
++    # "Cannot concatenate overlapping meshes"。只在确实有嵌套时按深度从深到浅重排（稳定排序），否则顺序不变。
++    _lp_names = {id(m): n for n, m in model.named_modules()}
++    _lp_paths = [_lp_names.get(id(m), "") for m in modules]
++    if any(q != p and q.startswith(p + ".") for p in _lp_paths for q in _lp_paths if p):
++        order = sorted(range(len(modules)), key=lambda i: -_lp_paths[i].count("."))
++        modules = [modules[i] for i in order]
+ 
+     for idx, module in enumerate(modules):
+         # if torch.distributed.is_initialized() and torch.distributed.get_rank() == 0:
+diff --git a/verl/utils/tokenizer/continuous_token_wiring.py b/verl/utils/tokenizer/continuous_token_wiring.py
+index 928aa01..d4bfe27 100644
 --- a/verl/utils/tokenizer/continuous_token_wiring.py
 +++ b/verl/utils/tokenizer/continuous_token_wiring.py
-@@ -146,0 +147,9 @@
+@@ -144,6 +144,15 @@ _MODEL_TYPE_TO_FAMILY: dict[str, ContinuousTokenModelFamily] = {
+     "deepseek_vl_v2": ContinuousTokenModelFamily.DEEPSEEK_VL2,
+ }
+ 
 +# [local patch 2026-12-08] 4 系 MoE 的 model_type 上游 0.10.0 的表里没有：会退回通用 builder，
 +# 轮与轮之间少一个换行。它和 3.5 系用同一套 ChatML 轮次标记（<|im_end|> 后模板补换行），
 +# 所以直接复用表里 3.5 系 MoE 的那一项。键名在运行时拼出来，补丁文件里不写模型家族的名字。
@@ -10,9 +937,73 @@
 +_MODEL_TYPE_TO_FAMILY[_lp_family + "4_moe"] = _MODEL_TYPE_TO_FAMILY[_lp_family + "3_5_moe"]
 +del _lp_codecs, _lp_family
 +
+ # Unified checkpoints whose root model type is shared by their text and vision
+ # modes. A multimodal processor selects the processor-backed builder.
+ _TEXT_TO_VL_FAMILY: dict[ContinuousTokenModelFamily, ContinuousTokenModelFamily] = {
+diff --git a/verl/workers/engine/fsdp/transformer_impl.py b/verl/workers/engine/fsdp/transformer_impl.py
+index 8e99193..1dca45c 100644
 --- a/verl/workers/engine/fsdp/transformer_impl.py
 +++ b/verl/workers/engine/fsdp/transformer_impl.py
-@@ -290,8 +290,16 @@
+@@ -17,6 +17,7 @@ The concrete Engine implementation using PyTorch FullyShardedDataParallel (FSDP)
+ 
+ import logging
+ import os
++import time
+ import warnings
+ from contextlib import contextmanager, nullcontext
+ from inspect import signature
+@@ -92,6 +93,50 @@ logger.setLevel(os.getenv("VERL_LOGGING_LEVEL", "WARN"))
+ device_name = get_device_name()
+ 
+ 
++# [local patch 2026-12-09] 哪些 model_type 在打包前向时要传 HF 的序列边界键（见 prepare_model_inputs 里同标记的一段）。
++# 键名运行时拼出来，补丁文件里不写模型家族的名字。
++import codecs as _lp_codecs  # noqa: E402
++
++# [local patch 2026-12-10] 注册 HF 注意力后端 "torch_varlen"（PyTorch 自带 varlen flash attention，代替 flash_attn 包），
++# 必须在建模型前注册。用法：override_config.attn_implementation=torch_varlen。见 models/transformers/torch_varlen_attn.py
++from verl.models.transformers.torch_varlen_attn import register as _lp_register_torch_varlen  # noqa: E402
++
++_lp_register_torch_varlen()
++
++_LP_HF_PACKED_MODEL_TYPES = {_lp_codecs.decode("djra", "rot13") + "4_moe"}
++
++
++# [local patch 2026-12-09] VERL_MB_TIMING=1：给参数 / 优化器的 GPU<->CPU 搬运计时
++def _lp_timed(name, fn):
++    def wrapped(*a, **k):
++        if os.environ.get("VERL_MB_TIMING", "0") != "1":
++            return fn(*a, **k)
++        torch.cuda.synchronize()
++        t0 = time.time()
++        out = fn(*a, **k)
++        torch.cuda.synchronize()
++        print(f"[phase-timing] rank={torch.distributed.get_rank() if torch.distributed.is_initialized() else 0} "
++              f"{name}={time.time() - t0:.2f}s", flush=True)
++        return out
++
++    return wrapped
++
++
++load_fsdp_model_to_gpu = _lp_timed("load_model_to_gpu", load_fsdp_model_to_gpu)
++offload_fsdp_model_to_cpu = _lp_timed("offload_model_to_cpu", offload_fsdp_model_to_cpu)
++load_fsdp_optimizer = _lp_timed("load_optimizer_to_gpu", load_fsdp_optimizer)
++offload_fsdp_optimizer = _lp_timed("offload_optimizer_to_cpu", offload_fsdp_optimizer)
++
++
++def _lp_hf_packed_kwargs_enabled(engine) -> bool:
++    mode = os.environ.get("VERL_HF_PACKED_KWARGS", "auto").strip().lower()
++    if mode in ("1", "true", "on"):
++        return True
++    if mode in ("0", "false", "off"):
++        return False
++    return getattr(engine, "_lp_hf_model_type", None) in _LP_HF_PACKED_MODEL_TYPES
++
++
+ def _is_scalar_unit_temperature(temperature) -> bool:
+     """Return whether a host scalar temperature makes scaling a no-op."""
+ 
+@@ -290,8 +335,16 @@ class FSDPEngine(BaseEngine):
              if self.model_config.model_type == "language_model":
                  auto_class = get_hf_auto_model_class(hf_config=self.model_config.hf_config)
  
@@ -30,7 +1021,78 @@
                      torch_dtype=torch_dtype,
                      config=self.model_config.hf_config,
                      trust_remote_code=self.model_config.trust_remote_code,
-@@ -992,6 +1000,9 @@
+@@ -559,6 +612,7 @@ class FSDPEngine(BaseEngine):
+             self.pass_packed_cu_seqlens = "cu_seqlens" in signature(module.forward).parameters
+         except (TypeError, ValueError):
+             self.pass_packed_cu_seqlens = False
++        self._lp_hf_model_type = getattr(getattr(module, "config", None), "model_type", None)  # [local patch 2026-12-09]
+         # Apply LoRA adapters if low-rank adaptation is enabled
+         if self._is_lora:
+             module = self._build_lora_module(module)
+@@ -718,8 +772,24 @@ class FSDPEngine(BaseEngine):
+             # inside; here every micro-batch forward (and, when training, its backward) becomes a
+             # distinguishable "micro_batch<i>" row -- nested under the update loop's "mini_batch<i>"
+             # when training, or directly under the stage for log-prob.
++            # [local patch 2026-12-09] VERL_MB_TIMING=1：每个 micro batch 打一行 token 数 / 前向 / 反向耗时 / 显存峰值
++            _lp_t = os.environ.get("VERL_MB_TIMING", "0") == "1"
++            if _lp_t:
++                torch.cuda.synchronize()
++                torch.cuda.reset_peak_memory_stats()
++                _lp_t0 = time.time()
++            _lp_prof = None
++            if (os.environ.get("VERL_MB_PROFILE", "0") == "1" and micro_batch_idx == 1 and not forward_only
++                    and not getattr(self, "_lp_profiled", False)):
++                self._lp_profiled = True
++                _lp_prof = torch.profiler.profile(
++                    activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA])
++                _lp_prof.__enter__()
+             with ctx, sync_ctx, torch.profiler.record_function(f"micro_batch{micro_batch_idx}"):
+                 loss, meta_info = self.forward_step(micro_batch, loss_function=loss_function, forward_only=forward_only)
++                if _lp_t:
++                    torch.cuda.synchronize()
++                    _lp_t1 = time.time()
+ 
+                 if not forward_only:
+                     if scaler is not None:
+@@ -732,6 +802,27 @@ class FSDPEngine(BaseEngine):
+                         # Specialized callers such as Tinker may opt in when their response requires these outputs.
+                         meta_info.pop("model_output", None)
+ 
++            if _lp_prof is not None:
++                torch.cuda.synchronize()
++                _lp_prof.__exit__(None, None, None)
++                if torch.distributed.get_rank() == 0:
++                    print("[mb-profile]\n" + _lp_prof.key_averages().table(sort_by="self_cuda_time_total", row_limit=35,
++                                                                         max_name_column_width=70), flush=True)
++                    try:
++                        _lp_prof.export_chrome_trace(os.environ.get("VERL_MB_PROFILE_OUT", "/root/logs/mb_trace.json"))
++                    except Exception as e:  # noqa: BLE001
++                        print(f"[mb-profile] trace export failed: {e}", flush=True)
++            if _lp_t:
++                torch.cuda.synchronize()
++                _lp_t2 = time.time()
++                try:
++                    _lp_ntok = int(micro_batch["input_ids"].offsets()[-1].item())
++                except Exception:  # noqa: BLE001
++                    _lp_ntok = -1
++                print(f"[mb-timing] rank={torch.distributed.get_rank()} mb={micro_batch_idx}/{len(micro_batches)} "
++                      f"tokens={_lp_ntok} fwd={_lp_t1 - _lp_t0:.2f}s bwd={_lp_t2 - _lp_t1:.2f}s "
++                      f"peak_alloc={torch.cuda.max_memory_allocated() / 2**30:.1f}G "
++                      f"reserved={torch.cuda.memory_reserved() / 2**30:.1f}G forward_only={forward_only}", flush=True)
+             output_lst.append(meta_info)
+ 
+         # postprocess and return
+@@ -747,6 +838,9 @@ class FSDPEngine(BaseEngine):
+         self.optimizer.zero_grad()
+ 
+     def optimizer_step(self):
++        return _lp_timed("optimizer_step", self._lp_optimizer_step_impl)()  # [local patch] 计时
++
++    def _lp_optimizer_step_impl(self):
+         """
+         Clip gradients, skip update if non-finite, and step optimizer.
+ 
+@@ -992,6 +1086,9 @@ class FSDPEngine(BaseEngine):
                  # restores the un-merged base weights on exit, so tensors must be
                  # materialized while the context is still open (inside the generator).
                  # Materializing after exit silently sends base weights without adapters.
@@ -40,7 +1102,7 @@
                  return self._merged_lora_per_tensor_param(), None
          else:
              params = self.module.state_dict()
-@@ -1050,6 +1061,90 @@
+@@ -1050,6 +1147,90 @@ class FSDPEngine(BaseEngine):
                  offload_fsdp_model_to_cpu(self.module)
              log_gpu_memory_usage("After offload_fsdp_model_to_cpu", logger=logger)
  
@@ -131,3 +1193,52 @@
      def _get_hf_export_per_tensor_param(self):
          """Full HF-format weights for the checkpoint 'hf_model' export, with LoRA adapters merged."""
          if self._is_lora:
+@@ -1247,6 +1428,29 @@ class FSDPEngineWithLMHead(FSDPEngine):
+                     )
+                 model_inputs["cu_seqlens"] = model_cu_seqlens
+                 model_inputs["cu_seqlens_cpu"] = model_cu_seqlens.cpu()
++            # [local patch 2026-12-09] 打包前向时把序列边界按 transformers 自己认的键名交给模型。
++            # 上游只在 forward 签名里有 cu_seqlens 时才传边界（3.5 系靠它自己的补丁）；4 系 MoE 的 HF 实现
++            # 认的是 cu_seq_lens_q/k + max_length_q/k（线性注意力、indexed attention）和 seq_idx（卷积、n-gram 表），
++            # 不传就把一个 micro batch 里的多条序列当成一条：实测第二条起每条前 50 个 token 的 log-prob
++            # 平均偏 ~2 nats（单卡对照，2026-12-09）。只在 use_dynamic_bsz 把多条序列打进一个 micro batch 时才有影响。
++            # VERL_HF_PACKED_KWARGS：auto（默认，只对 4 系 MoE 开）/ 1（总开）/ 0（关 = 上游行为）。
++            if packed_cu_seqlens is not None and _lp_hf_packed_kwargs_enabled(self):
++                # SP>1：模型拿全长输入（上面的 VLM 分支，ulysses_pad 不切片），边界键也给全长的；
++                # SP 补齐的那段算成最后一条序列。切片在模型里做（models/transformers/qwen4_moe_sp.py）。
++                assert not self.use_ulysses_sp or is_vlm_model, "[local patch] SP>1 需要模型走全长输入分支"
++                _cu = packed_cu_seqlens
++                if output_args["pad_size"]:
++                    _cu = torch.cat([_cu, _cu.new_tensor([int(_cu[-1].item()) + int(output_args["pad_size"])])])
++                _cu = _cu.to(torch.int32)
++                _lens = _cu.diff()
++                _maxlen = int(_lens.max().item())
++                model_inputs["cu_seq_lens_q"] = _cu
++                model_inputs["cu_seq_lens_k"] = _cu
++                model_inputs["max_length_q"] = _maxlen
++                model_inputs["max_length_k"] = _maxlen
++                model_inputs["seq_idx"] = torch.repeat_interleave(
++                    torch.arange(_lens.numel(), device=_cu.device, dtype=torch.int32), _lens
++                ).unsqueeze(0)
+ 
+         else:
+             if pad_mode == DatasetPadMode.NO_PADDING:
+diff --git a/verl/workers/rollout/vllm_rollout/utils.py b/verl/workers/rollout/vllm_rollout/utils.py
+index abf6d19..88336f4 100644
+--- a/verl/workers/rollout/vllm_rollout/utils.py
++++ b/verl/workers/rollout/vllm_rollout/utils.py
+@@ -307,6 +307,14 @@ class vLLMColocateWorkerExtension:
+ 
+     def _use_mtp_drafter_weight_sync(self):
+         """Return whether the vLLM MTP drafter should receive actor weights."""
++        # [local patch 2026-12-09] VERL_MTP_DRAFTER_SYNC=0：不给 drafter 同步权重。
++        #   训练侧 HF 模型加载时忽略 mtp.*，actor 根本没有 MTP 层，drafter 那 25 个参数永远收不到；
++        #   vLLM 0.35 的 direct reload 会检查「冷启动加载过的参数这次都更新了」而直接报错，
++        #   verl 原来跳过检查用的 disable_mtp_completeness_check 在新版里已删。
++        #   不同步时 drafter 保留磁盘上的原始 MTP 权重（sleep level 1 放 CPU，唤醒时恢复）；
++        #   拒绝采样保证输出分布不变，只影响接受率。
++        if os.environ.get("VERL_MTP_DRAFTER_SYNC", "1") == "0":
++            return False
+         spec = self.model_runner.vllm_config.speculative_config
+         return spec is not None and spec.method == "mtp" and self._get_drafter_model() is not None
+ 

@@ -1,0 +1,114 @@
+# verl 的 multi_turn.tool_config_path 配置。**自动生成，不要手改**：
+#   python -I agentic_rl/verl_rna/gen_tool_config.py
+# 单一事实源是 harness/rna_tools.py 的 tool_schemas() 和 COST；
+# 价格写在每个工具的 description 里，会随 tools= 一起进 prompt。
+tools:
+- class_name: agentic_rl.verl_rna.tools.PairTableTool
+  config:
+    type: native
+  tool_schema:
+    type: function
+    function:
+      name: pair_table
+      description: 'Pair table of the TARGET structure: which position pairs with which, and every unpaired
+        position. Takes no arguments. Cost: 0 (free).'
+      parameters:
+        type: object
+        properties: {}
+        required: []
+- class_name: agentic_rl.verl_rna.tools.EnergyOfTool
+  config:
+    type: native
+  tool_schema:
+    type: function
+    function:
+      name: energy_of
+      description: 'Free energy dG(sequence, target) in kcal/mol: the cost of folding THIS sequence into
+        the TARGET structure. It does not search, so it is ~140x cheaper than fold(). Use it to rank many
+        candidate sequences and fold only the best one. Accepts several sequences, one per line. Cost:
+        0.007 per sequence.'
+      parameters:
+        type: object
+        properties:
+          sequences:
+            type: string
+            description: the RNA sequence, letters ACGU, no spaces, same length as the target; several
+              allowed, one per line
+        required:
+        - sequences
+- class_name: agentic_rl.verl_rna.tools.EnergyBreakdownTool
+  config:
+    type: native
+  tool_schema:
+    type: function
+    function:
+      name: energy_breakdown
+      description: 'Per-loop energy breakdown of dG(sequence, target): tells you WHICH hairpin / stack
+        / interior loop is costing you. Cost: 0.007.'
+      parameters:
+        type: object
+        properties:
+          sequence:
+            type: string
+            description: the RNA sequence, letters ACGU, no spaces, same length as the target
+        required:
+        - sequence
+- class_name: agentic_rl.verl_rna.tools.FoldTool
+  config:
+    type: native
+  tool_schema:
+    type: function
+    function:
+      name: fold
+      description: 'Minimum free energy fold of a sequence: returns the MFE structure, its energy, the
+        base-pair distance to the target, and which target pairs failed to form. This is the expensive
+        one. Cost: 1.0.'
+      parameters:
+        type: object
+        properties:
+          sequence:
+            type: string
+            description: the RNA sequence, letters ACGU, no spaces, same length as the target
+        required:
+        - sequence
+- class_name: agentic_rl.verl_rna.tools.EnsembleTool
+  config:
+    type: native
+  tool_schema:
+    type: function
+    function:
+      name: ensemble
+      description: 'Partition function of a sequence: returns the ensemble free energy, the probability
+        p(target|sequence) of the target in the Boltzmann ensemble, and the normalized ensemble defect
+        NED. p is the quantity to maximize; NED still separates bad designs when p underflows. Cost: 0.854.'
+      parameters:
+        type: object
+        properties:
+          sequence:
+            type: string
+            description: the RNA sequence, letters ACGU, no spaces, same length as the target
+        required:
+        - sequence
+- class_name: agentic_rl.verl_rna.tools.MutateTool
+  config:
+    type: native
+  tool_schema:
+    type: function
+    function:
+      name: mutate
+      description: 'Edit a sequence by position instead of retyping it: returns the new sequence, ready
+        to copy into the next call, and lists any target pairs that are not complementary. The length
+        never changes. Cost: 0 (free).'
+      parameters:
+        type: object
+        properties:
+          sequence:
+            type: string
+            description: the RNA sequence, letters ACGU, no spaces, same length as the target
+          changes:
+            type: string
+            description: 1-based edits separated by spaces, e.g. '12:C 45:G' (single positions) or '10-13:GGCC'
+              (a range, same number of letters)
+        required:
+        - sequence
+        - changes

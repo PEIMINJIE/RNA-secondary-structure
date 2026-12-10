@@ -134,7 +134,7 @@ def _shards() -> list:
 
 # pair_table 是纯 Python 字符串处理(COST 0.0),不碰 ViennaRNA,
 # 送进子进程的 IPC 开销比它本身还贵 -> 留在同进程。
-_INPROC_TOOLS = {"pair_table"}
+_INPROC_TOOLS = {"pair_table", "mutate", "seed"}   # 都是纯字符串操作
 
 
 class _RNATool(BaseTool):
@@ -177,6 +177,16 @@ class _RNATool(BaseTool):
 
     async def execute(self, instance_id: str, parameters: dict[str, Any],
                       **kwargs) -> tuple[ToolResponse, float, dict]:
+        # 旧 parquet 的 tools_kwargs 只给 5 个老工具带了靶标（mutate / seed 是 2026-12-09 新加的），
+        # 这里从同一条轨迹的其它工具的 create_kwargs 里补上，不用重新生成数据。
+        if not self._target.get(instance_id):
+            tk = getattr(kwargs.get("agent_data"), "tools_kwargs", None) or {}
+            for v in tk.values():
+                t = (v or {}).get("create_kwargs", {}).get("target")
+                if t:
+                    self._target[instance_id] = t
+                    self._inst[instance_id] = T.ToolSession(target=t, budget=None, cache=True)
+                    break
         shards = _shards()
         if shards and self.tool_name not in _INPROC_TOOLS:
             from . import fold_worker
@@ -247,3 +257,11 @@ class FoldTool(_RNATool):
 
 class EnsembleTool(_RNATool):
     tool_name = "ensemble"
+
+
+class MutateTool(_RNATool):
+    tool_name = "mutate"
+
+
+class SeedTool(_RNATool):
+    tool_name = "seed"

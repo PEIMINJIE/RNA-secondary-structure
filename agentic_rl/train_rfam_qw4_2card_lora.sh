@@ -47,13 +47,29 @@
 #
 # 注意力实现：框架默认向 HF 要 flash_attention_2，这个模型的 HF 实现不支持（只支持 sdpa），
 #   不覆盖的话训练侧一建模型就抛 ValueError（作业 54691977）。→ override_config.attn_implementation=sdpa。
-#   每个 micro batch 只有一条序列（MICRO_BS=1），所以 remove_padding 打包不会让不同序列互相看见。
+#   打包（dynamic bsz）时序列边界由本地补丁按 transformers 的键名交给模型，见下面「micro batch」段。
 #
-# micro batch：框架 0.10.0 把 actor.use_dynamic_bsz 的默认值从 False 改成了 True（按 token 预算
-#   ppo_max_token_len_per_gpu=16384 动态拼 micro batch；ref / rollout 的 log-prob 跟随它）。这里一条轨迹
-#   最长 2048+20000 token，超过预算就在第一个训练步断言失败（作业 54731248：
-#   max_token_len=16384 < max_seq_len=21352）；而且动态拼批会把多条短序列放进同一个 micro batch，
-#   上面「一条序列一个 micro batch」的前提就不成立了。→ use_dynamic_bsz=False，回到固定的 MICRO_BS=1。
+# micro batch（2026-12-09 改回 dynamic bsz）：按 token 预算把多条序列拼进一个 micro batch，
+#   否则 update actor 要一条一条前向（正式规模一步上千条），慢到没法用。三件事一起改：
+#   1) 预算 PPO_MAX_TOKEN_LEN（默认 49152）必须 ≥ 一条轨迹的最长长度 2048+20000，否则第一步断言失败
+#      （12-08 作业 54731248 就是 0.10.0 默认的 16384 < 21352）。
+#   2) 拼在一起的序列要互相看不见：transformers 里这个模型的实现只有拿到 cu_seq_lens_q/k + seq_idx 才分得开，
+#      verl 0.10.0 原样不传；PLE 层的 dilation=3 卷积连现成 kernel 都没有。→ 本地补丁 4)、5)
+#      （env/fetch_verl010.sh 开头）+ 环境里要有 fla 和 causal-conv1d（env/install_qw4rl.sh）。
+#      不打补丁时实测第二条起每条序列段首 log-prob 平均偏 ~2 nats，而且不报错。
+#   3) sdpa 不再需要「一个 micro batch 一条序列」的前提：边界由上面的键交给模型。
+#   DYN_BSZ=0 退回 12-08 的做法（MICRO_BS=1 逐条前向）。
+#
+# 训练侧 / 推理侧偏差（2026-12-09 实测，env/verify/qw4_train_infer_gap.py，32 条真实 prompt）：
+#   训练侧 vs 推理侧逐 token |log ratio| 均值 0.044，5.4% 的 token 在 PPO clip 区间外，K3 KL 0.0086；
+#   训练侧自己换一种拼法也有同量级的差（0.038 / 4.3%）—— bf16 MoE 的路由对 GEMM 形状敏感，个别
+#   「脆弱 token」一换形状就跳 1~5 nats。所以用训练侧重算 old log-prob 并不比直接用推理侧的 log-prob 准，
+#   还要多一整遍前向、还会和 update 时拼法不同 → 默认 bypass 模式（RC=bypass）：
+#     old log-prob = 推理侧采样时记下的 log-prob，PPO ratio = π_θ / π_rollout，偏差由 clip 兜住；
+#     另加按序列平均 K3 的拒绝（阈值 RC_RS_THRESHOLD=0.5，正常序列实测最大 0.11），只拦真坏掉的序列
+#     （比如权重同步把引擎弄坏）。verl 的预设阈值 0.01 在这里会拒掉一半以上的序列，不要用。
+#   ⚠️ 要盯的指标：rollout_corr/*（KL、PPL 比、被拒比例）。哪一步突然跳上去，先怀疑同步路径。
+#   RC=none 退回原来的行为（训练侧重算 old log-prob、不做任何修正）。
 #
 # 训练侧显存：词表 24.8 万，一条 2.2 万 token 的轨迹光 logits 相关的张量就要 ~86 GiB，
 #   加上 104 GiB 权重单卡放不下（实测 OOM）。→ use_fused_kernels=True（框架自带，分块算
@@ -88,17 +104,74 @@ export VENV_ROOT=${VENV_ROOT:-/root/venvs}
 export VENV_NAME=${VENV_NAME:-qw4rl}
 [ -x "$VENV_ROOT/$VENV_NAME/bin/python" ] || { echo "❌ 没有 $VENV_ROOT/$VENV_NAME —— 先跑 env/install_qw4rl.sh" >&2; exit 1; }
 
-export NGPUS=1                      # 训练侧 1 卡；推理侧那 1 卡在下面的覆盖项里
-export SP=1
+# ---- 部署方式（2026-12-09 加 MODE；默认 colocate）
+#   colocate  推理、训练共用两张卡（同步训练器 + hybrid engine）：生成时 vLLM（TP=2）占两张卡，
+#             训练侧 FSDP2 参数 offload 到主机内存；训练时 vLLM 睡眠（level 2，丢权重、KV），FSDP2 切两张卡（DP=2）。
+#             每步同步时把合并好的 LoRA 权重进程内写回引擎（naive 后端），之后唤醒。主机内存要能放下一份
+#             FSDP 分片（~104 GiB 合计）—— 12-08 那台作业只有 30 GiB 才不得不分开，这台 3 TiB 没有这个限制。
+#             严格 on-policy（同步），和 bypass 的「old = 采样时的 log-prob」一致。
+#   separate  12-08 的做法：训练 1 卡 + 推理 1 卡（separate_async），异步、样本最多落后 1 个版本。
+MODE=${MODE:-colocate}
+case "$MODE" in
+  colocate)
+    export NGPUS=2
+    export ROLLOUT_TP=${ROLLOUT_TP:-2}
+    export PARAM_OFFLOAD=${PARAM_OFFLOAD:-True}     # 生成时把 FSDP 分片搬到主机内存，显存全给引擎
+    export OPT_OFFLOAD=${OPT_OFFLOAD:-True}         # 只有 LoRA 的优化器状态，搬不搬差别不大
+    export FREE_CACHE_ENGINE=True                   # 训练时引擎睡眠，显存还给 FSDP
+    export GPU_MEM_UTIL=${GPU_MEM_UTIL:-0.80}
+    MODE_ARGS=(trainer.v1.trainer_mode=sync
+               actor_rollout_ref.rollout.checkpoint_engine.backend="${CKPT_ENGINE:-naive}")
+    MODE_DESC="推理/训练共用 2 卡（vLLM TP=$ROLLOUT_TP，FSDP2 DP=2，offload $PARAM_OFFLOAD）" ;;
+  separate)
+    export NGPUS=1                    # 训练侧 1 卡；推理侧那 1 卡在下面的覆盖项里
+    export PARAM_OFFLOAD=False        # 训练卡独占，不需要搬
+    export OPT_OFFLOAD=False
+    export FREE_CACHE_ENGINE=False    # 推理卡独占，引擎不睡
+    export GPU_MEM_UTIL=${GPU_MEM_UTIL:-0.90}
+    MODE_ARGS=(trainer.v1.trainer_mode=separate_async
+               trainer.v1.separate_async.parameter_sync_step="${PARAM_SYNC_STEP:-1}"
+               actor_rollout_ref.rollout.nnodes=1
+               actor_rollout_ref.rollout.n_gpus_per_node=1
+               actor_rollout_ref.rollout.checkpoint_engine.backend="${CKPT_ENGINE:-nccl}")
+    MODE_DESC="训练 1 卡 + 推理 1 卡（separate_async）" ;;
+  *) echo "❌ MODE 只认 colocate / separate" >&2; exit 1 ;;
+esac
+# 训练侧两张卡怎么放参数（FSDP_SIZE）：
+#   -1（默认）FSDP2 把参数切到两张卡（各 ~52 GiB），每层前向 / 反向从对方拉另一半 —— 包括第 1 层那张 38 GiB
+#            的 n-gram 表，每个 micro batch 前向、反向各拉一次 19 GiB。
+#   1        每张卡一份完整副本（mesh = ddp 2 × fsdp 1，等价 DDP）：不逐层拉参数，LoRA 梯度的 all-reduce 只有几百 MB；
+#            代价是每张卡给激活的显存少 ~52 GiB。B200 放得下一份 104 GiB 的完整权重，所以这是可选项（12-09 未实测）。
+#   两种都是 DP=2（两张卡各算一半 micro batch）；生成时都 offload 到主机内存，不影响引擎。
+export FSDP_SIZE=${FSDP_SIZE:--1}
+MODE_ARGS+=(actor_rollout_ref.actor.fsdp_config.fsdp_size="$FSDP_SIZE")
+
+# MTP 投机解码（只用在 rollout）。模型自带 1 层 MTP（权重 mtp.*）：
+#   - 训练侧 HF 模型加载时直接忽略 mtp.*（_keys_to_ignore_on_load_unexpected），所以不占训练显存、不参与 update；
+#   - vLLM 的 drafter 从 $MODEL 磁盘加载这层，actor 同步权重时不会覆盖它（LoRA 只改主干）。
+#     因此 verl 会**自动把 sleep 从 level 2 降到 level 1**（drafter 权重不能丢，放 CPU 内存）。
+#   - 投机解码用拒绝采样，输出分布与不开时一致；drafter 不随训练更新只影响接受率，不影响正确性。
+# MTP=0 关闭；MTP_K = 每步猜几个 token。
+export MTP=${MTP:-1} MTP_K=${MTP_K:-3}
+export VERL_MTP_DRAFTER_SYNC=0   # actor 没有 MTP 层，不给 drafter 同步（见 verl vllm_rollout/utils.py 的 local patch）
+if [ "$MTP" = 1 ]; then
+  MODE_ARGS+=(actor_rollout_ref.model.mtp.enable=True
+              actor_rollout_ref.model.mtp.enable_train=False
+              actor_rollout_ref.model.mtp.enable_rollout=True
+              actor_rollout_ref.model.mtp.method=mtp
+              actor_rollout_ref.model.mtp.num_speculative_tokens="$MTP_K")
+fi
+# Ulysses SP（SP=2：两张卡切同一个 micro batch 的 token 流，各算一半，不按整条序列分卡）：
+#   verl 0.10.0 原本不支持这个模型，本地补丁 verl/models/transformers/qwen4_moe_sp.py（2026-12-09）：
+#   全注意力按 query 切（all-gather K/V）、GDN 与两种卷积按 head / 通道 all-to-all、MoE 与各投影按 token。
+#   开 SP 后每张卡每个 micro batch 仍是 ppo_max_token_len_per_gpu 个 token（verl 会把预算乘 SP）。
+#   等价性：env/verify/qw4_sp_equiv.py。默认先保持 1，验证通过后再改默认。
+export SP=${SP:-1}
 export LORA_RANK=${LORA_RANK:-32}
 export LORA_ALPHA=${LORA_ALPHA:-64}
 export LORA_TARGETS=${LORA_TARGETS:-all-linear}
 export FSDP_STRATEGY=${FSDP_STRATEGY:-fsdp2}
 export LAYERED_SUMMON=0
-export PARAM_OFFLOAD=False          # 训练卡独占，不需要也没有主机内存可以搬
-export OPT_OFFLOAD=False
-export FREE_CACHE_ENGINE=False      # 推理卡独占，引擎不睡
-export GPU_MEM_UTIL=${GPU_MEM_UTIL:-0.90}
 export VERL_LORA_MERGE_OUT_OF_PLACE=${VERL_LORA_MERGE_OUT_OF_PLACE:-1}   # 见上「LoRA 怎么同步」2)
 # transformers 一上 GPU 会去 Hub 拉预编译内核；离线没有缓存就直接抛错。关掉 = 用它自带的纯 torch 实现
 export USE_HUB_KERNELS=${USE_HUB_KERNELS:-NO}
@@ -107,6 +180,38 @@ if [ "${USE_FUSED:-1}" = "1" ]; then
   FUSED_ARGS=(actor_rollout_ref.model.use_fused_kernels=True
               ++actor_rollout_ref.model.fused_kernel_options.impl_backend="${FUSED_BACKEND:-torch}")
 fi
+
+BSZ_ARGS=(actor_rollout_ref.actor.use_dynamic_bsz=False)
+if [ "${DYN_BSZ:-1}" = "1" ]; then
+  # log-prob（ref / rollout 那两项）的预算默认跟随 actor 的这一项（yaml 里是 oc.select）
+  BSZ_ARGS=(actor_rollout_ref.actor.use_dynamic_bsz=True
+            actor_rollout_ref.actor.ppo_max_token_len_per_gpu="${PPO_MAX_TOKEN_LEN:-49152}")
+  "$VENV_ROOT/$VENV_NAME/bin/python" -c "import fla, causal_conv1d" 2>/dev/null || {
+    echo "❌ DYN_BSZ=1 要 fla + causal-conv1d（打包前向靠它们隔开序列），先按 env/install_qw4rl.sh 装上，或者 DYN_BSZ=0" >&2; exit 1; }
+  grep -q "_lp_hf_packed_kwargs_enabled" "$("$VENV_ROOT/$VENV_NAME/bin/python" -c 'import verl, os; print(os.path.dirname(verl.__file__))')/workers/engine/fsdp/transformer_impl.py" || {
+    echo "❌ DYN_BSZ=1 要训练框架打上 12-09 的本地补丁（打包前向传序列边界）：重跑 env/fetch_verl010.sh" >&2; exit 1; }
+fi
+RC_ARGS=()
+case "${RC:-bypass}" in
+  bypass)
+    RC_ARGS=(algorithm.rollout_correction.bypass_mode=True
+             algorithm.rollout_correction.loss_type=ppo_clip
+             algorithm.rollout_correction.rollout_rs=seq_mean_k3
+             algorithm.rollout_correction.rollout_rs_threshold="${RC_RS_THRESHOLD:-0.5}"
+             actor_rollout_ref.rollout.calculate_log_probs=True
+             actor_rollout_ref.actor.policy_loss.loss_mode=bypass_mode
+             '++actor_rollout_ref.actor.policy_loss.rollout_correction=${algorithm.rollout_correction}') ;;
+  none) ;;
+  *) echo "❌ RC 只认 bypass / none" >&2; exit 1 ;;
+esac
+
+# 每步的组数：2B 脚本的默认 1024 组 × 8 条太大。默认 128 组 × 8 条、mini batch 16 组（一步 update 8 次）。
+# LoRA 学习率默认 1e-5（2B 脚本的 1e-6 是全参数的量级）。验证默认关（先看训练曲线），要开设 TEST_FREQ / VAL_BEFORE。
+export TRAIN_BS=${TRAIN_BS:-128}
+export MINI_BS=${MINI_BS:-16}
+export LR=${LR:-1e-5}
+export VAL_BEFORE=${VAL_BEFORE:-False}
+export TEST_FREQ=${TEST_FREQ:--1}
 
 export DATA=${DATA:-$PKG/data/verl_rfam_rl}      # 12-08 切出来的 RL 4/5
 export MAX_TURNS=${MAX_TURNS:-100}
@@ -119,19 +224,17 @@ export OUT=${OUT:-$PKG/runs/rfam_qw4_lora_$(date +%m%d_%H%M)}
 export LOGGER=${LOGGER:-'["console"]'}
 export WANDB_MODE=${WANDB_MODE:-disabled}
 
-echo "[run] QW4-35B-A3B + LoRA r$LORA_RANK | 训练 1 卡 + 推理 1 卡 | batch ${TRAIN_BS:-?} × n$ROLLOUT_N | $MAX_TURNS 轮 / $MAX_RESPONSE token / $MAX_PARALLEL 并行 | effort ${REASONING_EFFORT:-low}"
+echo "[run] QW4-35B-A3B + LoRA r$LORA_RANK lr $LR | $MODE_DESC | batch $TRAIN_BS × n$ROLLOUT_N (mini $MINI_BS) | $MAX_TURNS 轮 / $MAX_RESPONSE token / $MAX_PARALLEL 并行 | effort ${REASONING_EFFORT:-low}"
+echo "[run] dynamic bsz ${DYN_BSZ:-1}（预算 ${PPO_MAX_TOKEN_LEN:-49152} token）| rollout correction ${RC:-bypass}（K3 拒绝阈值 ${RC_RS_THRESHOLD:-0.5}）"
 exec bash "$PKG/train_rfam_2b.sh" \
-  trainer.v1.trainer_mode=separate_async \
-  trainer.v1.separate_async.parameter_sync_step="${PARAM_SYNC_STEP:-1}" \
-  actor_rollout_ref.rollout.nnodes=1 \
-  actor_rollout_ref.rollout.n_gpus_per_node=1 \
-  actor_rollout_ref.rollout.checkpoint_engine.backend="${CKPT_ENGINE:-nccl}" \
+  "${MODE_ARGS[@]}" \
   actor_rollout_ref.model.trust_remote_code=True \
   actor_rollout_ref.model.tokenizer_path="$TOK" \
   ++actor_rollout_ref.rollout.engine_kwargs.vllm.engram_config.cpu_offload=false \
   ++actor_rollout_ref.model.override_config.attn_implementation="${ATTN_IMPL:-sdpa}" \
   ++actor_rollout_ref.model.lora.merge=True \
-  actor_rollout_ref.actor.use_dynamic_bsz=False \
+  "${BSZ_ARGS[@]}" \
+  "${RC_ARGS[@]+"${RC_ARGS[@]}"}" \
   '++actor_rollout_ref.rollout.engine_kwargs.vllm.sleep_preserve_parameter_names=["*ngram_embedding*"]' \
   "${FUSED_ARGS[@]+"${FUSED_ARGS[@]}"}" \
   reward.reward_manager.source=importlib \

@@ -10,17 +10,12 @@ tools:
     type: function
     function:
       name: pair_table
-      description: 'Pair table of a dot-bracket structure: which position pairs with which. Call it on
-        the TARGET to learn which positions must be complementary, or on a folded structure to diff against
-        the target. Cost: 0 (free).'
+      description: 'Pair table of the TARGET structure: which position pairs with which, and every unpaired
+        position. Takes no arguments. Cost: 0 (free).'
       parameters:
         type: object
-        properties:
-          structure:
-            type: string
-            description: a dot-bracket structure string, no spaces
-        required:
-        - structure
+        properties: {}
+        required: []
 - class_name: agentic_rl.verl_rna.tools.EnergyOfTool
   config:
     type: native
@@ -28,10 +23,10 @@ tools:
     type: function
     function:
       name: energy_of
-      description: 'Free energy dG(sequence, structure) in kcal/mol: the cost of folding THIS sequence
-        into THIS structure. It does not search, so it is ~140x cheaper than fold(). Use it to rank many
-        candidate sequences against the target and fold only the best one. Accepts several sequences,
-        one per line. Cost: 0.007 per sequence.'
+      description: 'Free energy dG(sequence, target) in kcal/mol: the cost of folding THIS sequence into
+        the TARGET structure. It does not search, so it is ~140x cheaper than fold(). Use it to rank many
+        candidate sequences and fold only the best one. Accepts several sequences, one per line. Cost:
+        0.007 per sequence.'
       parameters:
         type: object
         properties:
@@ -39,12 +34,8 @@ tools:
             type: string
             description: the RNA sequence, letters ACGU, no spaces, same length as the target; several
               allowed, one per line
-          structure:
-            type: string
-            description: a dot-bracket structure string, no spaces
         required:
         - sequences
-        - structure
 - class_name: agentic_rl.verl_rna.tools.EnergyBreakdownTool
   config:
     type: native
@@ -52,7 +43,7 @@ tools:
     type: function
     function:
       name: energy_breakdown
-      description: 'Per-loop energy breakdown of dG(sequence, structure): tells you WHICH hairpin / stack
+      description: 'Per-loop energy breakdown of dG(sequence, target): tells you WHICH hairpin / stack
         / interior loop is costing you. Cost: 0.007.'
       parameters:
         type: object
@@ -60,12 +51,8 @@ tools:
           sequence:
             type: string
             description: the RNA sequence, letters ACGU, no spaces, same length as the target
-          structure:
-            type: string
-            description: a dot-bracket structure string, no spaces
         required:
         - sequence
-        - structure
 - class_name: agentic_rl.verl_rna.tools.FoldTool
   config:
     type: native
@@ -100,8 +87,42 @@ tools:
           sequence:
             type: string
             description: the RNA sequence, letters ACGU, no spaces, same length as the target
-          structure:
-            type: string
-            description: a dot-bracket structure string, no spaces; defaults to the target
         required:
         - sequence
+- class_name: agentic_rl.verl_rna.tools.MutateTool
+  config:
+    type: native
+  tool_schema:
+    type: function
+    function:
+      name: mutate
+      description: 'Edit a sequence by position instead of retyping it: returns the new sequence, ready
+        to copy into the next call, and lists any target pairs that are not complementary. The length
+        never changes. Cost: 0 (free).'
+      parameters:
+        type: object
+        properties:
+          sequence:
+            type: string
+            description: the RNA sequence, letters ACGU, no spaces, same length as the target
+          changes:
+            type: string
+            description: 1-based edits separated by spaces, e.g. '12:C 45:G' (single positions) or '10-13:GGCC'
+              (a range, same number of letters)
+        required:
+        - sequence
+        - changes
+- class_name: agentic_rl.verl_rna.tools.SeedTool
+  config:
+    type: native
+  tool_schema:
+    type: function
+    function:
+      name: seed
+      description: 'A starting sequence of exactly the right length: every target pair is G-C or C-G,
+        every unpaired position is A. Use it as your first candidate and edit it with mutate instead of
+        writing a sequence by hand. Takes no arguments. Cost: 0 (free).'
+      parameters:
+        type: object
+        properties: {}
+        required: []

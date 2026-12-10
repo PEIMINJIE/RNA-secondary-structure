@@ -4,10 +4,18 @@
 # 为什么要 0.10.0：新模型（4 系 MoE）的 RL 用的是它的 separate_async 训练器和对新版推理引擎的对接；
 # third_party/verl 里随库带的是 0.9.1（2B / 27B 那套环境用），两者互不影响。
 #
-# 本地补丁改两个文件、三处（都带 [local patch] 标记，不设对应环境变量时行为不变）：
-#   1) continuous_token_wiring.py   给 4 系 MoE 的 model_type 补上轮次拼接规则（复用 3.5 系 MoE 的那一项）
-#   2) transformer_impl.py          VERL_TRAINER_WEIGHTS_PATH：训练侧可以从另一个目录读同一个模型的权重
-#   3) transformer_impl.py          VERL_LORA_MERGE_OUT_OF_PLACE=1：LoRA 合并导出不做原地合并、不往主机内存备份基座
+# 本地补丁（2026-12-10 重新生成：在干净的 v0.10.0 上打完与 $VENV_ROOT/src/verl-0.10.0 逐文件一致），共 10 个文件：
+#   对 Qwen3.5-35B-A3B（当前主线）起作用的：
+#     models/transformers/qwen3_5.py        transformers 5.26 删了 Qwen3_5CausalLMOutputWithPast，改用通用输出类（3 行兼容）
+#     workers/rollout/vllm_rollout/utils.py VERL_MTP_DRAFTER_SYNC=0：MTP drafter 用磁盘权重，不随 actor 同步（actor 没有 MTP 层）
+#     workers/engine/fsdp/transformer_impl.py  VERL_LORA_MERGE_OUT_OF_PLACE=1（LoRA 合并导出不做原地合并）、
+#                                           VERL_MB_TIMING / 阶段计时日志、注册 torch_varlen 注意力后端（备选，默认不用）
+#     models/transformers/torch_varlen_attn.py  上面那个备选后端（ATTN_IMPL=torch_varlen 时才用）
+#     experimental/agent_loop/tool_agent_loop.py  每条轨迹的 生成 / 工具 耗时日志（VERL_AGENT_TIMING=1 才打）
+#   只对 Qwen4（model_type 判断，Qwen3.5 不触发）：
+#     utils/fsdp_utils.py（FSDP2 嵌套包装顺序，只在有嵌套时重排）、
+#     utils/tokenizer/continuous_token_wiring.py、models/transformers/monkey_patch.py、
+#     models/transformers/qwen4_moe_sp.py、models/transformers/qwen4_moe_fused.py（默认关）、transformer_impl.py 里的打包键名
 #
 # 用法:
 #   bash env/fetch_verl010.sh [目标目录]      默认 $VENV_ROOT/src/verl-0.10.0（放在仓库外面）

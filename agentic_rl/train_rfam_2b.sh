@@ -53,7 +53,9 @@ MAX_PROMPT=${MAX_PROMPT:-2048}            # 实测 400 nt 靶标 prompt 1582 tok
 MAX_RESPONSE=${MAX_RESPONSE:-8192}        # 含工具返回；400 nt 最坏情况 6416 tok
 MAX_TURNS=${MAX_TURNS:-4}
 MAX_PARALLEL=${MAX_PARALLEL:-4}           # 历史 ~30% 的轮次是多调的，96% ≤4
-MAX_TOOL_RESP=${MAX_TOOL_RESP:-1152}      # pair_table 在 400 nt 要 1115 tok，默认 256 会把它截废
+# SEED_TOOL=0 -> 不给 seed 工具（scaffold=none 对照），见 rna_tools.seed_sequence 的 docstring
+if [ "${SEED_TOOL:-1}" = 1 ]; then TOOL_CONFIG=tool_config.yaml; else TOOL_CONFIG=tool_config_noseed.yaml; fi
+MAX_TOOL_RESP=${MAX_TOOL_RESP:-4608}      # 单位是**字符**（verl 按 len(str) 截，见 tool_agent_loop.py）。完整版 pair_table（unpaired 不再截到 60 个，2026-12-09）在训练集最长 1816 字符、2.3% 超过旧值 1152；4608 覆盖全部（energy_breakdown 自截到 4000 字符 + 表头，最长 ~4080）
 
 # ---- batch
 if [ "${SMOKE:-0}" = 1 ]; then
@@ -367,7 +369,7 @@ python -m verl.trainer.main_ppo \
   algorithm.filter_groups.max_inflight_gen_batches="${MAX_INFLIGHT_GEN:-4}" \
   data.gen_batch_size="$GEN_BS" \
   data.train_files="$DATA/train.parquet" \
-  data.val_files="$DATA/val.parquet" \
+  data.val_files="${VAL_FILES:-$DATA/val.parquet}" \
   data.train_batch_size="$TRAIN_BS" \
   data.max_prompt_length="$MAX_PROMPT" \
   data.max_response_length="$MAX_RESPONSE" \
@@ -403,7 +405,7 @@ python -m verl.trainer.main_ppo \
   actor_rollout_ref.rollout.n="$ROLLOUT_N" \
   actor_rollout_ref.rollout.temperature=1.0 \
   actor_rollout_ref.rollout.gpu_memory_utilization="$GPU_MEM_UTIL" \
-  actor_rollout_ref.rollout.tensor_model_parallel_size=1 \
+  actor_rollout_ref.rollout.tensor_model_parallel_size="${ROLLOUT_TP:-1}" \
   actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu="$MICRO_BS" \
   actor_rollout_ref.rollout.val_kwargs.n="$VAL_N" \
   actor_rollout_ref.rollout.agent.num_workers="$AGENT_WORKERS" \
@@ -414,7 +416,7 @@ python -m verl.trainer.main_ppo \
   actor_rollout_ref.rollout.multi_turn.max_assistant_turns="$MAX_TURNS" \
   actor_rollout_ref.rollout.multi_turn.max_parallel_calls="$MAX_PARALLEL" \
   actor_rollout_ref.rollout.multi_turn.max_tool_response_length="$MAX_TOOL_RESP" \
-  actor_rollout_ref.rollout.multi_turn.tool_config_path="$PKG/verl_rna/tool_config.yaml" \
+  actor_rollout_ref.rollout.multi_turn.tool_config_path="$PKG/verl_rna/$TOOL_CONFIG" \
   trainer.logger="$LOGGER" \
   trainer.project_name=rna_agentic_rl \
   trainer.experiment_name="${EXP_PREFIX}_$(basename "$OUT")" \

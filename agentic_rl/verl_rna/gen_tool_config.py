@@ -26,6 +26,8 @@ CLS = {
     "energy_breakdown": "EnergyBreakdownTool",
     "fold": "FoldTool",
     "ensemble": "EnsembleTool",
+    "mutate": "MutateTool",
+    "seed": "SeedTool",
 }
 
 HEADER = """# verl 的 multi_turn.tool_config_path 配置。**自动生成，不要手改**：
@@ -36,22 +38,24 @@ HEADER = """# verl 的 multi_turn.tool_config_path 配置。**自动生成，不
 
 
 def main():
-    tools = []
-    for s in T.tool_schemas():
-        fn = s["function"]
-        tools.append({
-            "class_name": f"agentic_rl.verl_rna.tools.{CLS[fn['name']]}",
-            "config": {"type": "native"},
-            "tool_schema": {"type": "function", "function": {
-                "name": fn["name"], "description": fn["description"],
-                "parameters": fn["parameters"]}},
-        })
-    out = os.path.join(HERE, "tool_config.yaml")
-    with open(out, "w") as fh:
-        fh.write(HEADER + yaml.safe_dump({"tools": tools}, allow_unicode=True,
-                                         sort_keys=False, width=100))
-    print(f"写入 {out}：{len(tools)} 个工具 "
-          f"{[t['tool_schema']['function']['name'] for t in tools]}")
+    # tool_config.yaml 带 seed（默认）；tool_config_noseed.yaml 是 scaffold=none 对照
+    for fname, inc in (("tool_config.yaml", True), ("tool_config_noseed.yaml", False)):
+        tools = []
+        for s in T.tool_schemas(include_seed=inc):
+            fn = s["function"]
+            tools.append({
+                "class_name": f"agentic_rl.verl_rna.tools.{CLS[fn['name']]}",
+                "config": {"type": "native"},
+                "tool_schema": {"type": "function", "function": {
+                    "name": fn["name"], "description": fn["description"],
+                    "parameters": fn["parameters"]}},
+            })
+        out = os.path.join(HERE, fname)
+        with open(out, "w") as fh:
+            fh.write(HEADER + yaml.safe_dump({"tools": tools}, allow_unicode=True,
+                                             sort_keys=False, width=100))
+        print(f"写入 {out}：{len(tools)} 个工具 "
+              f"{[t['tool_schema']['function']['name'] for t in tools]}")
     return 0
 
 

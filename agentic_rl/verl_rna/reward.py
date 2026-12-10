@@ -95,6 +95,9 @@ def _candidate(text: str, L: int) -> str | None:
                 continue
             s = T.despace(str(v).splitlines()[0]).upper().replace("T", "U")
             if len(s) == L and set(s) <= T.ALPHABET:
+                if call.get("name") == "mutate":     # 候选是改完之后的那条，不是传进去的那条
+                    m, _ = T.apply_mutations(s, str(call.get("arguments", {}).get("changes", "")))
+                    s = m or s
                 return s
     s = T.parse_final_seq(text, L)
     return s if s and len(s) == L and set(s) <= T.ALPHABET else None

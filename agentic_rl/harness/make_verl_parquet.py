@@ -32,7 +32,7 @@ import pandas as pd               # noqa: E402
 
 import rna_tools as T             # noqa: E402
 
-TOOL_NAMES = ("pair_table", "energy_of", "energy_breakdown", "fold", "ensemble")
+TOOL_NAMES = ("pair_table", "energy_of", "energy_breakdown", "fold", "ensemble", "mutate", "seed")
 
 
 def to_row(r: dict, data_source: str) -> dict:

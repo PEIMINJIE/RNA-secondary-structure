@@ -44,6 +44,8 @@ COST = {
     "energy_breakdown": 0.007,
     "fold": 1.0,
     "ensemble": 0.854,
+    "mutate": 0.0,        # 2026-12-09 加：纯字符串编辑，不折叠
+    "seed": 0.0,          # 2026-12-09 加：seed_sequence()，O(L) 不折叠。⚠️ 脚手架，见 seed_sequence 的 docstring
 }
 
 P_MIN = 1e-20          # §6.4：log p 的裁剪下界，不裁剪会被一轮灾难性失败主导
@@ -121,6 +123,93 @@ def seed_sequence(target: str) -> str:
     return "".join(seq)
 
 
+def _n_complementary(target_pairs, seq: str) -> int:
+    return sum((seq[i - 1], seq[j - 1]) in COMPLEMENT for i, j in target_pairs)
+
+
+def diagnose_sequence(target: str, seq: str) -> str | None:
+    """长度/字母不对时，给出**确切位置**的报错；合法返回 None。
+
+    2026-12-09 rollout 实测：fold 62% 的调用报「长度不对」，模型手工按段拼序列，
+    常差 1~5 个字母，原报错只说「need 82, got 79」，模型只能从头重数。
+    定位办法：假设只在一处多/少了 d 个字母，枚举那一处的位置 x，
+    在 x 处补 d 个占位符（或删掉 x 起的 d 个字母）后数靶标配对里有几对互补，
+    取互补数最多的 x。在 loop 内部移动 x 不改变互补数，所以给的是一个区间。
+    O(L × n_pairs)，L=400 时约 4 万次比较，不折叠，不计费。
+    """
+    L = len(target)
+    bad = [(k, c) for k, c in enumerate(seq, 1) if c not in ALPHABET]
+    if not seq:
+        return "error: empty sequence."
+    if bad:
+        shown = " ".join(f"{k}:{c!r}" for k, c in bad)
+        return f"error: sequence contains non-ACGU letters at position:letter  {shown}"
+    if len(seq) == L:
+        return None
+    d = len(seq) - L
+    pt = pairs_of(target)
+    if d < 0:       # 少了 -d 个：在 seq 的 x 位置前补占位符
+        cands = [(x, seq[:x] + "N" * (-d) + seq[x:]) for x in range(len(seq) + 1)]
+    else:           # 多了 d 个：删掉 seq[x:x+d]
+        cands = [(x, seq[:x] + seq[x + d:]) for x in range(L + 1)]
+    scores = [(_n_complementary(pt, s), x) for x, s in cands]
+    best = max(sc for sc, _ in scores)
+    xs = [x for sc, x in scores if sc == best]
+    lo, hi = min(xs), max(xs)
+    as_is = _n_complementary(pt, seq[:L].ljust(L, "N"))
+    if d < 0:
+        where = (f"{-d} letter(s) MISSING. Most likely place: right after your position {lo}"
+                 + (f" (anywhere from after {lo} to after {hi} fits equally)" if hi > lo else "")
+                 + f". Inserting {-d} letter(s) there makes {best}/{len(pt)} target pairs "
+                   f"complementary (as written: {as_is}/{len(pt)}).")
+        x = lo
+    else:
+        where = (f"{d} EXTRA letter(s). Most likely the extra letters are your positions "
+                 f"{lo + 1}-{lo + d}"
+                 + (f" (any {d} consecutive letters within your positions {lo + 1}-{hi + d} "
+                    f"fit equally)" if hi > lo else "")
+                 + f". Deleting them makes {best}/{len(pt)} target pairs complementary "
+                   f"(as written: {as_is}/{len(pt)}).")
+        x = lo
+    a, b = max(0, x - 12), min(max(L, len(seq)), x + 12 + abs(d))
+    win = (f"\n  target positions {a + 1}-{min(b, L)}:  {spaced(target[a:min(b, L)])}"
+           f"\n  your   positions {a + 1}-{min(b, len(seq))}:  {spaced(seq[a:min(b, len(seq))])}")
+    if best < len(pt):
+        where += " Some pairs stay non-complementary even then: check the region yourself."
+    return (f"error: sequence has {len(seq)} letters, the target needs {L}. " + where + win
+            + "\nTip: use the mutate tool to edit a correct-length sequence by position.")
+
+
+def apply_mutations(seq: str, changes: str) -> tuple[str | None, str]:
+    """`12:C 45:G 10-13:GGCC`（空格/逗号/换行分隔，位置 1 起）。返回 (新序列 或 None, 说明)。"""
+    toks = [t for t in changes.replace(",", " ").replace(";", " ").split() if t]
+    if not toks:
+        return None, "error: no changes given. Format: '12:C 45:G 10-13:GGCC' (1-based positions)."
+    s = list(seq)
+    done = []
+    for t in toks:
+        if ":" not in t:
+            return None, f"error: bad change {t!r}. Format: 'POS:LETTER' or 'START-END:LETTERS'."
+        pos, new = t.split(":", 1)
+        new = new.upper().replace("T", "U")
+        try:
+            if "-" in pos:
+                p0, p1 = (int(v) for v in pos.split("-", 1))
+            else:
+                p0 = p1 = int(pos)
+        except ValueError:
+            return None, f"error: bad position in {t!r}."
+        if not (1 <= p0 <= p1 <= len(s)):
+            return None, f"error: position {pos} out of range 1-{len(s)} in {t!r}."
+        if len(new) != p1 - p0 + 1 or not set(new) <= ALPHABET:
+            return None, (f"error: {t!r} needs exactly {p1 - p0 + 1} letter(s) over ACGU "
+                          f"(a change never alters the length).")
+        old = "".join(s[p0 - 1:p1])
+        s[p0 - 1:p1] = list(new)
+        done.append(f"{pos} {old}->{new}")
+    return "".join(s), "changed: " + ", ".join(done)
+
+
 def legality(target: str, seq: str) -> dict:
     """§6.3：自由解码 + 事后过滤。检查互补是 O(L)，不折叠，所以在主轴上免费。"""
     seq = despace(seq).upper().replace("T", "U")
@@ -134,48 +223,44 @@ def legality(target: str, seq: str) -> dict:
     bad = [(i, j) for i, j in pairs_of(target) if (seq[i - 1], seq[j - 1]) not in COMPLEMENT]
     out["pairs_ok"] = not bad
     out["n_bad_pairs"] = len(bad)
-    out["bad_pairs"] = bad[:20]
+    out["bad_pairs"] = bad
     out["malformed"] = bool(bad)
     return out
 
 
 # ------------------------------------------------------- 工具 schema（给 tools=）
-def tool_schemas() -> list[dict]:
+def tool_schemas(include_seed: bool = True) -> list[dict]:
     """function-calling 的常见 schema 形状：`{type, function:{name, description,
     parameters}}` —— 骨干的模板直接认这一套。模板用 `tool | tojson` 把它**原样**
     塞进 `<tools>` 块，所以这里写的每个字描述都会进 prompt；价格也写进去，
     让模型知道哪个工具贵。"""
     L = "the RNA sequence, letters ACGU, no spaces, same length as the target"
-    S = "a dot-bracket structure string, no spaces"
+    # 2026-12-09：所有工具都**固定**用本题靶标结构，不再接受 structure 参数。
+    #   原来 pair_table / energy_of / energy_breakdown 把 structure 标成必填，模型照抄
+    #   80~190 字符的靶标，实测 367 次传了 structure 里只有 94 次抄对，抄错导致 231 次报错。
     return [
         {"type": "function", "function": {
             "name": "pair_table",
-            "description": ("Pair table of a dot-bracket structure: which position pairs with "
-                            "which. Call it on the TARGET to learn which positions must be "
-                            "complementary, or on a folded structure to diff against the target. "
-                            "Cost: 0 (free)."),
-            "parameters": {"type": "object", "properties": {
-                "structure": {"type": "string", "description": S}},
-                "required": ["structure"]}}},
+            "description": ("Pair table of the TARGET structure: which position pairs with which, "
+                            "and every unpaired position. Takes no arguments. Cost: 0 (free)."),
+            "parameters": {"type": "object", "properties": {}, "required": []}}},
         {"type": "function", "function": {
             "name": "energy_of",
-            "description": ("Free energy dG(sequence, structure) in kcal/mol: the cost of folding "
-                            "THIS sequence into THIS structure. It does not search, so it is ~140x "
-                            "cheaper than fold(). Use it to rank many candidate sequences against "
-                            "the target and fold only the best one. Accepts several sequences, one "
-                            "per line. Cost: 0.007 per sequence."),
+            "description": ("Free energy dG(sequence, target) in kcal/mol: the cost of folding "
+                            "THIS sequence into the TARGET structure. It does not search, so it is "
+                            "~140x cheaper than fold(). Use it to rank many candidate sequences and "
+                            "fold only the best one. Accepts several sequences, one per line. "
+                            "Cost: 0.007 per sequence."),
             "parameters": {"type": "object", "properties": {
-                "sequences": {"type": "string", "description": L + "; several allowed, one per line"},
-                "structure": {"type": "string", "description": S}},
-                "required": ["sequences", "structure"]}}},
+                "sequences": {"type": "string", "description": L + "; several allowed, one per line"}},
+                "required": ["sequences"]}}},
         {"type": "function", "function": {
             "name": "energy_breakdown",
-            "description": ("Per-loop energy breakdown of dG(sequence, structure): tells you WHICH "
+            "description": ("Per-loop energy breakdown of dG(sequence, target): tells you WHICH "
                             "hairpin / stack / interior loop is costing you. Cost: 0.007."),
             "parameters": {"type": "object", "properties": {
-                "sequence": {"type": "string", "description": L},
-                "structure": {"type": "string", "description": S}},
-                "required": ["sequence", "structure"]}}},
+                "sequence": {"type": "string", "description": L}},
+                "required": ["sequence"]}}},
         {"type": "function", "function": {
             "name": "fold",
             "description": ("Minimum free energy fold of a sequence: returns the MFE structure, its "
@@ -191,10 +276,30 @@ def tool_schemas() -> list[dict]:
                             "and the normalized ensemble defect NED. p is the quantity to maximize; "
                             "NED still separates bad designs when p underflows. Cost: 0.854."),
             "parameters": {"type": "object", "properties": {
-                "sequence": {"type": "string", "description": L},
-                "structure": {"type": "string", "description": S + "; defaults to the target"}},
+                "sequence": {"type": "string", "description": L}},
                 "required": ["sequence"]}}},
-    ]
+        {"type": "function", "function": {
+            "name": "mutate",
+            "description": ("Edit a sequence by position instead of retyping it: returns the new "
+                            "sequence, ready to copy into the next call, and lists any target pairs "
+                            "that are not complementary. The length never changes. Cost: 0 (free)."),
+            "parameters": {"type": "object", "properties": {
+                "sequence": {"type": "string", "description": L},
+                "changes": {"type": "string", "description": (
+                    "1-based edits separated by spaces, e.g. '12:C 45:G' (single positions) or "
+                    "'10-13:GGCC' (a range, same number of letters)")}},
+                "required": ["sequence", "changes"]}}},
+    ] + ([
+        # ⚠️ 2026-12-09 加，环境侧脚手架（seed_sequence 的 docstring）：报告里单列，并保留
+        #    include_seed=False 的对照（gen_tool_config 同时生成 tool_config_noseed.yaml）。
+        {"type": "function", "function": {
+            "name": "seed",
+            "description": ("A starting sequence of exactly the right length: every target pair is "
+                            "G-C or C-G, every unpaired position is A. Use it as your first "
+                            "candidate and edit it with mutate instead of writing a sequence by "
+                            "hand. Takes no arguments. Cost: 0 (free)."),
+            "parameters": {"type": "object", "properties": {}, "required": []}}},
+    ] if include_seed else [])
 
 
 # 🚨 这份提示是 2026-12-04 零样本实测改出来的，不是凭感觉写的。第一版（只说
@@ -327,29 +432,27 @@ class ToolSession:
         fn = getattr(self, "t_" + name, None)
         if fn is None:
             return f"error: unknown tool {name!r}. Available: {', '.join(COST)}"
+        args = dict(args or {})
+        note = ""
+        if name not in ("mutate", "seed") and args.pop("structure", None) is not None:
+            note = "(note: the structure argument is ignored; tools always use the target)\n"
         try:
-            return fn(args)
+            return note + fn(args)
         except Exception as e:                      # 工具自己炸了不能把 episode 炸掉
             return f"error: {type(e).__name__}: {e}"
 
     def t_pair_table(self, args: dict) -> str:
-        """校验走统一的 check_struct（见它的 docstring：这道门是防 segfault 的）。"""
-        s = despace(args.get("structure") or self.target)
+        """固定返回本题靶标的配对表（2026-12-09 起不再接受 structure 参数）。"""
+        s = self.target
         self._charge("pair_table", 1, cached=False)
-        err = check_struct(s, len(self.target))
-        if err:
-            return err + " Omit the argument to get the pair table of the target."
         pt = pairs_of(s)
         unpaired = [i for i, c in enumerate(s, 1) if c == "."]
         return (f"length={len(s)}  n_pairs={len(pt)}  n_unpaired={len(unpaired)}\n"
                 "pairs  " + " ".join(f"({a},{b})" for a, b in pt)
-                + "\nunpaired  " + " ".join(str(i) for i in unpaired[:60]))
+                + "\nunpaired  " + " ".join(str(i) for i in unpaired))
 
     def t_energy_of(self, args: dict) -> str:
-        struct = despace(args.get("structure") or self.target)
-        err = check_struct(struct, len(self.target))      # 不校验会把 C 层搞崩
-        if err:
-            return err
+        struct = self.target
         raw = args.get("sequences") or args.get("sequence") or ""
         if isinstance(raw, (list, tuple)):
             cands = [despace(x) for x in raw]
@@ -363,12 +466,12 @@ class ToolSession:
         if len(cands) > MAX_CANDIDATES:
             cands = cands[:MAX_CANDIDATES]
         self._charge("energy_of", len(cands), cached=False)
-        lines = [f"dG(sequence, structure) for {len(cands)} candidate(s), kcal/mol:"]
+        lines = [f"dG(sequence, target) for {len(cands)} candidate(s), kcal/mol:"]
         rows = []
         for c in cands:
-            lg = legality(struct, c)
-            if not (lg["len_ok"] and lg["alpha_ok"]):
-                rows.append((None, c, f"invalid (len {len(c)}, need {len(struct)})"))
+            err = diagnose_sequence(struct, c)
+            if err:
+                rows.append((None, c, err.replace("\n", "\n            ")))
                 continue
             fc = RNA.fold_compound(c)
             rows.append((fc.eval_structure(struct), c, ""))
@@ -376,9 +479,9 @@ class ToolSession:
         ok.sort(key=lambda r: r[0])
         for dg, c, note in ok:
             lines.append(f"  {dg:+8.2f}   {spaced(c)}")
-        for dg, c, note in rows:
+        for k, (dg, c, note) in enumerate(rows, 1):
             if dg is None:
-                lines.append(f"  {'n/a':>8}   {note}")
+                lines.append(f"  {'n/a':>8}   candidate #{k}: {note}")
         if ok:
             lines.append(f"lowest dG is the first row; fold() it first "
                          f"(measured: median 3.6x fewer folds than folding in generation order)")
@@ -386,13 +489,10 @@ class ToolSession:
 
     def t_energy_breakdown(self, args: dict) -> str:
         seq = despace(args.get("sequence", "")).upper().replace("T", "U")
-        struct = despace(args.get("structure") or self.target)
-        err = check_struct(struct, len(self.target))      # 不校验会把 C 层搞崩
+        struct = self.target
+        err = diagnose_sequence(struct, seq)
         if err:
             return err
-        lg = legality(struct, seq)
-        if not (lg["len_ok"] and lg["alpha_ok"]):
-            return f"error: sequence must be {len(struct)} letters over ACGU, got {len(seq)}"
         self._charge("energy_breakdown", 1, cached=False)
         fc = RNA.fold_compound(seq)
         total = fc.eval_structure(struct)
@@ -428,10 +528,10 @@ class ToolSession:
     def t_fold(self, args: dict) -> str:
         seq = despace(args.get("sequence", "")).upper().replace("T", "U")
         lg = legality(self.target, seq)
-        if not (lg["len_ok"] and lg["alpha_ok"]):
+        err = diagnose_sequence(self.target, seq)
+        if err:
             self.n_malformed += 1
-            return (f"error: sequence must be exactly {len(self.target)} letters over ACGU; "
-                    f"got {len(seq)}. Not folded, no budget spent.")
+            return err + "\nNot folded, no budget spent."
         if lg["malformed"]:
             self.n_malformed += 1
         s_mfe, e_mfe = self._do_fold(seq)
@@ -454,7 +554,7 @@ class ToolSession:
                     "in the Boltzmann ensemble; measure it with ensemble and try to raise it. </fold>")
         lines = [head, "       got   " + spaced(s_mfe),
                  "       target_pairs_not_formed  " +
-                 (" ".join(f"({a},{b})" for a, b in missing[:40]) or "none")]
+                 (" ".join(f"({a},{b})" for a, b in missing) or "none")]
         if lg["bad_pairs"]:
             lines.append("       non_complementary_at  " +
                          " ".join(f"({a},{b})" for a, b in lg["bad_pairs"]))
@@ -462,15 +562,11 @@ class ToolSession:
 
     def t_ensemble(self, args: dict) -> str:
         seq = despace(args.get("sequence", "")).upper().replace("T", "U")
-        struct = despace(args.get("structure") or self.target)
-        err = check_struct(struct, len(self.target))      # 不校验会把 C 层搞崩
+        struct = self.target
+        err = diagnose_sequence(struct, seq)
         if err:
-            return err
-        lg = legality(struct, seq)
-        if not (lg["len_ok"] and lg["alpha_ok"]):
             self.n_malformed += 1
-            return (f"error: sequence must be exactly {len(struct)} letters over ACGU; "
-                    f"got {len(seq)}. Not computed, no budget spent.")
+            return err + "\nNot computed, no budget spent."
         e_ens, p, ned = self._do_pf(seq, struct)
         if self.best is None or (p or 0) > self.best[0]:
             self.best = ((p or 0.0), seq)
@@ -478,6 +574,32 @@ class ToolSession:
         return (f"<fold> p={p:.3e} ned={nd} dG_ensemble={e_ens:+.2f} </fold>\n"
                 "p is the probability of the structure in the Boltzmann ensemble; "
                 "maximize it. ned is the normalized ensemble defect; minimize it.")
+
+
+    def t_seed(self, args: dict) -> str:
+        self._charge("seed", 1, cached=False)
+        s = seed_sequence(self.target)
+        return f"seed sequence ({len(s)} nt, all target pairs complementary):\n{s}"
+
+    def t_mutate(self, args: dict) -> str:
+        """按位置改碱基（2026-12-09 加）。无状态：verl 每次调用都新建工具实例。"""
+        seq = despace(args.get("sequence", "")).upper().replace("T", "U")
+        self._charge("mutate", 1, cached=False)
+        err = diagnose_sequence(self.target, seq)
+        if err:
+            return err.replace("Tip: use the mutate tool to edit a correct-length sequence "
+                               "by position.", "mutate needs a sequence of the right length.")
+        new, msg = apply_mutations(seq, str(args.get("changes", "")))
+        if new is None:
+            return msg
+        lg = legality(self.target, new)
+        out = [msg, f"new sequence ({len(new)} nt):", new]
+        if lg["bad_pairs"]:
+            out.append("target pairs NOT complementary (i,j letters): " + " ".join(
+                f"({i},{j} {new[i - 1]}{new[j - 1]})" for i, j in lg["bad_pairs"]))
+        else:
+            out.append("all target pairs are complementary.")
+        return "\n".join(out)
 
 
 # ------------------------------------------------------------- 模型输出的解析
